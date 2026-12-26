@@ -57,6 +57,66 @@ button.toggle:hover:enabled{box-shadow:none;color:var(--accent)}
 .toggle[aria-checked=true] span{background:var(--accent)}
 .toggle[aria-checked=true] span:before{transform:translateX(20px);background:var(--surface)}
 #settings{margin:10px 0 14px}
+.seat{display:inline-flex;align-items:center;vertical-align:middle;gap:6px;min-height:44px;padding:5px 10px;margin:3px;font-size:15px}
+.seat .nick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat button.remove{background:transparent;border:0;color:var(--sub);font-size:20px;padding:0;width:30px;height:30px;flex:none;margin:0 -5px 0 0;border-radius:50%}
+.seat button.remove:hover{background:#dc654b30;color:#ef8469;box-shadow:none}
+body.playing{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.playing header{flex:none;padding:4px 0}
+.playing #notice{position:absolute;top:50px;background:var(--surface);z-index:4}
+.playing #notice:empty{display:none}
+.playing main{flex:1;min-height:0;display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto;gap:5px;padding:4px 0 max(6px,env(safe-area-inset-bottom))}
+.players{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}
+.players .seat{margin:0;min-height:34px;justify-content:center;padding:3px 5px;gap:4px;font-size:14px;white-space:nowrap}
+.players .active{background:#d6aa4226}
+.stockline{display:flex;gap:12px;align-items:center;justify-content:center;font-size:14px}
+.stockline strong{letter-spacing:0}
+.stock,.back{display:inline-grid;place-items:center;background:repeating-linear-gradient(45deg,#235b56 0 3px,#37756d 3px 5px);border:2px solid #f3e9cb;border-radius:5px;color:white;box-shadow:2px 2px #ab9871}
+.stock{width:36px;height:46px}
+.stockline .card{height:46px;width:36px;padding:3px;font-size:14px;margin:0}
+.stockline i{font-size:16px}
+.playing h2,.matchup{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+.playing h2{font-size:clamp(19px,3vw,27px)}
+.playing .table{margin:0;padding:0;min-height:0;display:flex;align-items:center;justify-content:center;gap:12px;container-type:size;border-radius:22px;background:#00000009}
+.pair{margin:0;position:relative;width:var(--cw);height:calc(var(--cw)*1.4);flex:none}
+.table .card{position:absolute;left:0;top:0;width:78%;height:78%;margin:0;font-size:clamp(12px,4cqw,22px);padding:4px}
+.table .card i{font-size:clamp(15px,5cqw,30px)}
+.table .pair span+span{margin:0;left:22%;top:22%;transform:rotate(6deg)}
+.field{display:grid;grid-template-columns:repeat(var(--across),auto);gap:8px;--cw:min(100px,calc((96cqw - 40px)/var(--across)),calc((94cqh - 10px)/var(--rows)/1.4))}
+.hand, .playing footer{display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;justify-content:safe center;scrollbar-width:thin;scrollbar-color:#66998c transparent}
+.hand{padding:12px 4px 6px;gap:6px;height:clamp(92px,19dvh,130px)}
+.hand .card{margin:0;flex:none;height:94%;width:auto;aspect-ratio:5/7}
+.playing footer{position:static;height:54px;padding:0 6px;gap:6px;background:#0001}
+.playing footer button{margin:0;white-space:nowrap;flex:none;padding:10px 14px}
+.flying{position:fixed;pointer-events:none;z-index:10;margin:0;transform-origin:center}
+@media(max-width:650px){
+.players{grid-template-columns:repeat(var(--mobile),minmax(0,1fr))}
+.players .seat{font-size:12px;gap:2px;padding:2px;min-height:29px}
+.players small{display:none}
+.stockline{gap:6px;font-size:12px}
+.hand{gap:4px;height:clamp(85px,22vw,110px)}
+.hand .card{width:min(14vw,60px);height:auto;aspect-ratio:5/7;font-size:16px;padding:3px}
+.hand .card i{font-size:22px}
+.playing footer button{font-size:14px;padding:9px}
+}
+@media(max-height:480px){
+.playing main{gap:2px;grid-template-columns:1fr 180px;grid-template-rows:auto auto 1fr auto}
+.players,.playing h2,.table,.hand{grid-column:1}
+.players{grid-row:1}.playing h2{grid-row:2}.table{grid-row:3}.hand{grid-row:4;height:84px}
+.stockline,.matchup,.playing footer{grid-column:2;flex-wrap:wrap}
+.stockline{grid-row:1/3}.matchup{grid-row:3;align-self:center}
+.playing footer{grid-row:4;height:84px;overflow:auto}
+.playing footer button{padding:6px;font-size:13px}
+.playing header{padding:0}
+}
+.playing h2{font:600 16px/21px system-ui}
+.matchup{font-size:12px;line-height:16px}
+.count{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.count:before{content:'';display:block;width:8px;height:12px;border:1px solid currentColor;border-radius:2px;box-shadow:-2px 1px var(--surface),-3px 1px currentColor;margin-left:4px;transform:rotate(9deg)}
+.playing .seat{min-width:0}
+.playing .seat .nick{flex:0 1 auto}
+@media(max-width:380px){.players .seat{font-size:11px}.count:before{width:6px;height:10px}}
+@media(max-height:480px){.players .seat{min-height:22px;font-size:12px}.players small{display:none}.playing main{grid-template-columns:minmax(0,1fr) 155px}}
 </style>
 <header><a href="/"><strong>♠ КОЗИР</strong></a><small>Дурень онлайн</small></header>
 <div id="notice" role=status></div><dialog></dialog><main id="app"></main>
@@ -99,7 +159,7 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 const label=c=>parseInt(c)===15?"Jk"+c.at(-1):({11:'J',12:'Q',13:'K',14:'A'}[parseInt(c)]||parseInt(c))+c.at(-1)
 function card(c,hand=false){
  const tag=hand?'button':'span'
- return `<${tag} class="card ${'♥♦☆'.includes(c.at(-1))?'red':''}" ${hand?(g.moves.includes(c)?`onclick="send('move','${c}')"`:'disabled'):''}>${label(c)}${hand&&(c.endsWith(g.trump)||(g.trump&&parseInt(c)===15&&(c.endsWith('☆')==='♥♦'.includes(g.trump))))?"<b title="+t("Козир")+">♛</b>":""}<i>${c.at(-1)}</i></${tag}>`
+ return `<${tag} data-id="${c}" class="card ${'♥♦☆'.includes(c.at(-1))?'red':''}" ${hand?(g.moves.includes(c)?`onclick="send('move','${c}')"`:'disabled'):''}>${label(c)}${hand&&(c.endsWith(g.trump)||(g.trump&&parseInt(c)===15&&(c.endsWith('☆')==='♥♦'.includes(g.trump))))?"<b title="+t("Козир")+">♛</b>":""}<i>${c.at(-1)}</i></${tag}>`
 }
 const icons=['🦊','🐼','🐯','🐸','🐙','🐨','🦉','🐺']
 let icon=Number(localStorage.icon)||0
@@ -145,7 +205,7 @@ function welcome(){
  app.querySelector('form').onsubmit=e=>{e.preventDefault();localStorage.nick=app.querySelector('input').value.trim();id?send('join'):send('create',draft)}
 }
 async function send(action,value,rev=g?.rev){
- if(busy){if(action)setTimeout(()=>send(action,value,rev),100);return}
+ if(busy){if(action&&(action!=="move"||!document.querySelector(".flying")))setTimeout(()=>send(action,value,rev),100);return}
  busy=true
  try{
  const r=await fetch('/',{method:'POST',body:JSON.stringify({key,id,icon,action,value,name:localStorage.nick,rev}),signal:AbortSignal.timeout(60000)})
@@ -156,17 +216,83 @@ async function send(action,value,rev=g?.rev){
  id=data.id
  history.replaceState(null,'','#'+id)
  localStorage['room'+id]='yes'
- if(g?.rev!==data.rev){notice.textContent="";g=data;render()}
+ if(g?.rev!==data.rev){notice.textContent="";await update(data)}
  }catch(e){notice.dataset.offline=1;notice.textContent=joined?t('Відновлюємо зв’язок…'):t('Не вдалося підключитися. Спробуйте ще раз.')}
  finally{busy=false}
 }
 async function invite(){
  try{await navigator.clipboard.writeText(location.href);notice.textContent=t('Посилання скопійовано')}catch{prompt(t('Посилання'),location.href)}
 }
+function field(table){
+ const across=table.length>3&&innerWidth<700&&innerHeight>480?3:Math.max(1,table.length)
+ return table.length?`<div class=field style="--across:${across};--rows:${Math.ceil(table.length/across)}">${table.map(pair=>'<div class=pair>'+pair.map(c=>card(c)).join('')+'</div>').join('')}</div>`:`<p>${t("Перший хід раунду")}</p>`
+}
+function flight(from,to,c,delay=0){
+ if(!from||!to)return
+ const a=from.getBoundingClientRect(),b=to.getBoundingClientRect()
+ const el=document.createElement('span')
+ if(c)el.innerHTML=card(c)
+ const face=el.firstChild||el
+ if(!c)face.className='back'
+ face.classList.add('flying')
+ const w=to.classList.contains('card')?to.offsetWidth:46,h=w*1.4
+ Object.assign(face.style,{left:b.left+(b.width-w)/2+'px',top:b.top+(b.height-h)/2+'px',width:w+'px',height:h+'px',fontSize:w<60?'14px':'20px',padding:'4px'})
+ if(c)face.querySelector('i').style.fontSize=w*.4+'px'
+ document.body.append(face)
+ const x=a.left+a.width/2-b.left-b.width/2,y=a.top+a.height/2-b.top-b.height/2
+ const end=to.matches('.pair span+span')?'rotate(6deg)':'rotate(0deg)'
+ if(to.classList.contains('card'))to.style.visibility='hidden'
+ const anim=face.animate([{transform:`translate(${x}px,${y}px) rotate(-13deg) scale(.78)`},{transform:`translate(${x*.44}px,${y*.44-25}px) rotate(-4deg) scale(1.06)`,offset:.52},{transform:end}],{duration:420,delay,easing:'ease-in-out',fill:'both'})
+ anim.finished.then(()=>{face.remove();to.style.visibility=''})
+ return anim.finished
+}
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function update(data){
+ const prev=g
+ const show=prev?.phase==='play'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const q=s=>app.querySelector(s)
+ const oldHand=q('.hand'),left=oldHand?.scrollLeft||0
+ if(show){
+  const table=data.battle?.table||data.table
+  const added=table.flat().filter(c=>!prev.table.flat().includes(c))
+  if(added.length){
+   q('.table').innerHTML=field(table)
+   await Promise.all(added.map(c=>{
+    const source=q('.hand [data-id="'+c+'"]')
+    if(source)source.style.visibility='hidden'
+    return flight(source||q('[data-seat="'+prev.turn+'"]'),q('.table [data-id="'+c+'"]'),c)
+   }))
+  }
+  if(data.battle){
+   await pause(170)
+   const target=data.battle.taker===null?q('.discard'):data.battle.taker===prev.me?oldHand:q('[data-seat="'+data.battle.taker+'"]')
+   await Promise.all([...app.querySelectorAll('.table .card')].map((el,i)=>{
+    el.style.visibility='hidden'
+    return flight(el,target,el.dataset.id,i*14)
+   }))
+  }
+ }
+ g=data
+ render()
+ if(data.phase!=='play')return
+ q('.hand').scrollLeft=left
+  if(prev?.phase!=='play'&&prev&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  q('.hand').querySelectorAll('.card').forEach((el,i)=>flight(q('.stock'),el,el.dataset.id,i*70))
+ }
+ if(!show||!data.battle)return
+ const hand=data.players[data.me].hand
+ const drawn=hand.filter(c=>!prev.players[prev.me].hand.includes(c)&&!data.battle.table.flat().includes(c))
+ drawn.forEach((c,i)=>flight(q('.stock'),q('.hand [data-id="'+c+'"]'),c,i*65))
+ data.players.forEach((p,i)=>{
+  if(i!==data.me)for(let k=0;k<p.draw;k++)flight(q('.stock'),q('[data-seat="'+i+'"]'),null,k*55)
+ })
+}
+
 function render(){
+ document.body.classList.toggle("playing",g.phase==="play")
  const {me,players,turn,phase,moves}=g,n=players.length,host=me===0,lobby=phase==='lobby'
  const name=i=>i===me?t('Ви'):esc(players[i].name.replace(/^Бот (?=\d+$)/,t('Бот')+' ').replace(/^Гравець (?=\d+$)/,t('Гравець')+' '))
- const seats=players.map((p,i)=>`<span class="seat ${phase==='play'&&turn===i?'active':''}"><small>№${i+1}</small> ${p.bot?"🤖":icons[p.icon]} ${name(i)} ${lobby?(i===0?'♛':host&&p.bot?`<button onclick="send('remove',${i})">×</button>`:''):' · '+p.count}</span>`).join('')
+ const seats=players.map((p,i)=>`<span data-seat="${i}" class="seat ${phase==='play'&&turn===i?'active':''}"><small>№${i+1}</small> ${p.bot?"🤖":icons[p.icon]} <span class=nick>${name(i)}</span> ${lobby?(i===0?'♛':host&&p.bot?`<button class=remove aria-label="${en?"Remove":"Видалити"} ${name(i)}" onclick="send('remove',${i})">×</button>`:''):'<span class=count>'+p.count+'</span>'}</span>`).join('')
  if(lobby){
 
  app.innerHTML=`<section class=panel><strong>${t("КІМНАТА")} · ${n}/8</strong><h2>${t("Хто за столом?")}</h2>${seats}<p><button onclick="invite()">${t("Копіювати посилання")}</button>${host&&n<8?`<button onclick="send('bot')">${t("+ Бот")}</button>`:''}</p>
@@ -176,16 +302,21 @@ function render(){
  }
  if(phase==='end'){app.innerHTML=`<h1>${g.result==='Нічия'?t('Нічия'):t('Програв')+' '+esc(g.result.slice(8))}</h1>${seats}<p>${host?`<button onclick="send('reset')">${t("До кімнати")}</button><button class=gold onclick="send('start')">${t("Реванш")}</button>`:t('Очікуємо на реванш')}</p>`;return}
  const hand=players[me].hand.sort((a,b)=>a.at(-1).localeCompare(b.at(-1))||parseInt(a)-parseInt(b))
- app.innerHTML=`${seats}<div style="margin-top:16px">${g.bottom?card(g.bottom):''} <strong>${g.noTrump?t("Без козирів"):t("Козир")+" "+g.trump}</strong> · ${t("Колода")} ${g.stock} · ${t("Відбій")} ${g.discard}</div>
-<small>${t("Автодобір до 6 після раунду")}${players[me].draw?' · '+t('Останній добір')+' +'+players[me].draw:''}</small>
+ app.innerHTML=`<div class=players style="--cols:${n>6?4:n};--mobile:${Math.min(4,n)}">${seats}</div>
+ <div class=stockline><span class=stock>${g.stock}</span>${g.bottom?card(g.bottom):''}<strong>${g.noTrump?t("Без козирів"):t("Козир")+" "+g.trump}</strong><span class=discard>${t("Відбій")} ${g.discard}</span></div>
  <h2>${me!==turn?t('Ходить')+' '+name(turn):turn===g.d?t('Відбийте останню карту'):g.table.length?t('Підкиньте або пасуйте'):t('Ваш хід')}</h2>
- <small>${name(g.a)} → ${name(g.d)} ${g.taking?' · '+t('забирає'):''}</small>
- <div class=table>${g.table.map(pair=>'<div class=pair>'+pair.map(c=>card(c)).join('')+'</div>').join('')||`<p>${t("Перший хід раунду")}</p>`}</div>
- ${hand.map(c=>card(c,true)).join('')||t('Карт немає')}
- <footer>${moves.filter(m=>m==='pass'||m==='take'||m.startsWith('>')).map(m=>`<button class=gold onclick="send('move','${m}')">${m==='pass'?t('Пас'):m==='take'?t('Забрати'):t('Перевести')+' '+label(m.slice(1))}</button>`).join('')}</footer>`
+ <small class=matchup>${name(g.a)} → ${name(g.d)} ${g.taking?' · '+t('забирає'):''}</small>
+ <div class=table>${field(g.table)}</div>
+ <div class=hand>${hand.map(c=>card(c,true)).join('')||t('Карт немає')}</div>
+ <footer>${moves.filter(m=>m==='pass'||m==='take'||m.startsWith('>')).filter((m,i,all)=>all.findIndex(x=>x.replace(".","")===m.replace(".",""))===i).map(m=>`<button class=gold onclick="send('move','${m}')">${m==='pass'?t('Пас'):m==='take'?t('Забрати'):t('Перевести')+' '+label(m.slice(1))}</button>`).join('')||'<small>'+t('Автодобір до 6 після раунду')+'</small>'}</footer>`
+
 }
 welcome()
 if(id&&localStorage['room'+id])send('join')
-setInterval(()=>{if(joined&&!busy)send()},1000)
+setInterval(()=>{if(joined&&!busy)send()},400)
+addEventListener('resize',()=>{
+ const table=app.querySelector('.table')
+ if(table&&g?.phase==='play'&&!document.querySelector('.flying'))table.innerHTML=field(g.table)
+})
 onhashchange=()=>location.reload()
 </script></html>

@@ -12,7 +12,7 @@ setInterval(()=>{
 function advance(g){
   g.rev++
   if(g.phase==='play'&&g.players[g.turn].bot)
-    setTimeout(()=>{play(g,bot(g));advance(g)},680)
+    setTimeout(()=>{play(g,bot(g));advance(g)},g.battle?2200:1350)
 }
 function request({id,key,name,icon,action,value,rev}){
   if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key)) throw Error('Оновіть сторінку')
@@ -65,9 +65,3 @@ export const server=createServer(async(req,res)=>{
     res.end(JSON.stringify(request(JSON.parse(body))))
   }catch(e){res.end(JSON.stringify({error:e.message}))}
 }).listen(Number(process.env.PORT||3000))
-
-
-
-
-
-

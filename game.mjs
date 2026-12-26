@@ -42,7 +42,7 @@ export function start(g){
     ;[deck[i],deck[j]]=[deck[j],deck[i]]
   }
   while(rank(deck[0])===15) deck.push(deck.shift())
-  Object.assign(g,{phase:'play',deck,trump:g.noTrump?null:suit(deck[0]),table:[],discard:0,result:''})
+  Object.assign(g,{phase:'play',battle:null,deck,trump:g.noTrump?null:suit(deck[0]),table:[],discard:0,result:''})
   let first=randomInt(g.players.length), low=15
   g.players.forEach((p,i)=>{
     p.draw=0; p.hand=deck.splice(-6)
@@ -79,6 +79,7 @@ export function moves(g){
   return [...actions,'take']
 }
 function finish(g){
+  g.battle={table:g.table,taker:g.taking?g.d:null}
   const cards=g.table.flat()
   if(g.taking) g.players[g.d].hand.push(...cards)
   else g.discard+=cards.length
@@ -96,6 +97,7 @@ function finish(g){
 }
 export function play(g,m){
   if(!moves(g).includes(m)) throw Error('Недоступний хід')
+  g.battle=null
   if(m==='take') g.taking=true
   else if(m==='pass') g.passed.push(g.turn)
   else {
@@ -133,11 +135,3 @@ export function bot(g){
   const cost=c=>rank(c.replace('>',''))+(isTrump(c,g.trump)?20:0)
   return moves(g).sort((a,b)=>(cost(a)||99)-(cost(b)||99))[0]
 }
-
-
-
-
-
-
-
-
