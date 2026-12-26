@@ -74,12 +74,14 @@ document.querySelector('dialog').innerHTML =
 <p>The lowest trump starts. Beat each attack with a higher card of the same suit or a trump. Only a higher trump beats a trump.</p>
 <p>Throw in matching ranks, starting with the attacker and moving clockwise past the defender. Passing lasts for the round. You can still throw in after Take. Limit of six attacks or the defender’s starting hand, whichever is smaller.</p>
 <p>With transfers enabled, before covering any card you can pass the attack on with the same rank if the next player has enough cards.</p>
+<p>Each turn lasts 30 seconds. On timeout you lead with the lowest non-trump or lowest trump, pass on throw-ins or take the cards when defending.</p>
 <p>Refill to six, defender last. After taking, skip the defender. Otherwise they lead.</p>
 <p>Double deck · Two copies of 2–K, four aces and two jokers. The joker matching the trump colour is highest. Any trump beats the other joker, which beats all non-trumps. Without trumps both jokers are unbeatable and the first player is picked randomly. Joker attacks cannot be transferred. Three identical positions after the stock runs out result in a draw.</p>`
     : `<p>Коли колода спорожніє, позбудьтеся всіх карт. Програє той, хто останнім залишиться з картами.</p>
 <p>Починає найменший козир. Бийте старшою картою тієї самої масті або козирем. Козир б’є лише старший козир.</p>
 <p>Підкидайте ранги зі столу, починаючи з нападника за годинниковою стрілкою повз захисника. Пас діє до кінця раунду. Після «Забрати» ще можна підкидати. Ліміт — до шести атак і не більше, ніж було карт у захисника.</p>
 <p>З увімкненим переведенням до першого покриття можна перевести атакою того самого рангу, якщо наступному гравцю вистачає карт.</p>
+<p>На хід є 30 секунд. Коли час вичерпано, гра ходить наймолодшою некозирною картою (або наймолодшим козирем), під час підкидання пасує, а в захисті забирає карти.</p>
 <p>Добір до шести, захисник останній. Якщо він забрав, його пропускають. Якщо відбився, він ходить.</p>
 <p>Подвійна колода · По дві копії від двійки до короля, чотири тузи й два джокери. Джокер кольору козиря найсильніший. Другого б’є будь-який козир, а він б’є всі некозирні карти. Без козирів обидва джокери непереможні, перший гравець випадковий. Джокера не переводять. Три однакові позиції після вичерпання колоди дають нічию.</p>`) +
   '</div>'
@@ -164,6 +166,7 @@ function connect() {
   }
   ws.onmessage = (event) => {
     const data = JSON.parse(event.data)
+    if (data.remaining != null) data.endsAt = performance.now() + data.remaining
     queue = queue
       .then(async () => {
         if (socket !== ws) return
@@ -279,6 +282,14 @@ function flight(from, to, c, delay = 0) {
   return anim.finished
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+function countdown() {
+  const clock = document.querySelector('.clock')
+  if (!clock || !g?.endsAt) return
+  const seconds = Math.max(0, Math.ceil((g.endsAt - performance.now()) / 1000))
+  clock.textContent = '0:' + String(seconds).padStart(2, '0')
+  clock.classList.toggle('urgent', seconds <= 5)
+}
+setInterval(countdown, 250)
 async function update(data) {
   const prev = g
   const show =
@@ -383,7 +394,7 @@ function render() {
   )
   app.innerHTML = `<div class=players style="--cols:${n > 6 ? 4 : n};--mobile:${Math.min(4, n)}">${seats}</div>
  <div class=stockline><span class=stock>${g.stock}</span>${g.bottom ? card(g.bottom) : ''}<strong>${g.noTrump ? t('Без козирів') : t('Козир') + ' ' + g.trump}</strong><span class=discard>${t('Відбій')} ${g.discard}</span></div>
- <h2>${me !== turn ? t('Ходить') + ' ' + name(turn) : turn === g.d ? t('Відбийте останню карту') : g.table.length ? t('Підкиньте або пасуйте') : t('Ваш хід')}</h2>
+ <h2>${g.endsAt ? `<span class=clock role=timer></span>` : ''}${me !== turn ? t('Ходить') + ' ' + name(turn) : turn === g.d ? t('Відбийте останню карту') : g.table.length ? t('Підкиньте або пасуйте') : t('Ваш хід')}</h2>
  <small class=matchup>${name(g.a)} → ${name(g.d)} ${g.taking ? ' · ' + t('забирає') : ''}</small>
  <div class=table>${field(g.table)}</div>
  <div class=hand>${hand.map((c) => card(c, true)).join('') || t('Карт немає')}</div>
@@ -397,6 +408,7 @@ function render() {
      )
      .join('') || '<small>' + t('Автодобір до 6 після раунду') + '</small>'
  }</footer>`
+  countdown()
 }
 Object.assign(window, { send, choose, changeSetting, saveForm, invite })
 welcome()

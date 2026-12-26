@@ -52,33 +52,36 @@ export default function Page() {
           {en ? (
             <>
               <p>
-                No account, advertising or analytics. Choose a nickname. Anyone with the invite link
-                can join an open room and see player names and avatars.
+                No sign-up, ads or tracking. Pick a nickname and share the link only with friends.
+                Anyone who joins can see your name and avatar.
               </p>
               <p>
-                Your browser stores your nickname, avatar, preferences, room markers and a random
-                seat key. Clearing site data removes them and can prevent reconnection.
+                Your browser remembers your choices and your seat so you can come back. Clearing
+                site data can make you lose your seat.
               </p>
               <p>
-                The server holds game state and seat keys in memory. Rooms expire after 30 minutes
-                without player activity or on restart. Connection addresses are used temporarily for
-                rate limiting. Hosting providers may keep technical logs.
+                We delete the game 5 minutes after everyone leaves. A restart also clears it. We
+                briefly use your IP address to prevent spam. Our hosting provider may keep
+                connection records.
               </p>
             </>
           ) : (
             <>
               <p>
-                Гра без акаунтів, реклами й аналітики. Використовуйте псевдонім. За посиланням до
-                відкритої кімнати може приєднатися будь-хто й побачити імена та іконки гравців.
+                Грайте без реєстрації, реклами й відстеження. Оберіть псевдонім і надсилайте
+                посилання лише друзям. Усі за столом бачать ваше ім’я та іконку.
               </p>
               <p>
-                Браузер зберігає ім’я, іконку, налаштування, позначки кімнат і випадковий ключ
-                місця. Очищення даних сайту видалить їх і може завадити поверненню в гру.
+                Браузер пам’ятає ваш вибір і місце за столом. Якщо очистити дані сайту, можна
+                втратити місце.
               </p>
               <p>
-                Сервер тримає стан гри й ключі в пам’яті. Кімнати зникають через 30 хвилин без дій
-                гравців або після перезапуску. Адреси підключень тимчасово використовуються для
-                обмеження запитів. Хостинг може вести технічні журнали.
+                Через 5 хвилин після виходу всіх гравців ми видаляємо кімнату й партію. Після
+                перезапуску гри вони теж зникають.
+              </p>
+              <p>
+                Щоб захистити гру від спаму, ми ненадовго запам’ятовуємо вашу IP-адресу. Сервіс, де
+                працює гра, може зберігати записи про підключення.
               </p>
             </>
           )}

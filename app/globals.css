@@ -896,3 +896,16 @@ body:has(.welcome) #notice:empty {
     gap: 2px;
   }
 }
+.clock {
+  display: inline-block;
+  font: 600 14px/20px system-ui;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  margin-right: 8px;
+}
+.clock.urgent {
+  color: #ff9884;
+}
+.light .clock.urgent {
+  color: #ad2913;
+}

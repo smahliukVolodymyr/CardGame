@@ -1,7 +1,8 @@
 import { WebSocketServer, WebSocket } from 'ws'
 import { randomUUID } from 'node:crypto'
 import { start, play, moves, bot } from './game.mjs'
-export const IDLE = 30 * 60 * 1000
+export const IDLE = 5 * 60 * 1000
+export const TURN = 30000
 export function attachGame(server, upgrade, now = Date.now) {
   const rooms = new Map(),
     buckets = new Map()
@@ -18,9 +19,10 @@ export function attachGame(server, upgrade, now = Date.now) {
   }
   function expire() {
     for (const [id, g] of rooms)
-      if (now() - g.seen >= IDLE) {
+      if (g.emptySince != null && now() - g.emptySince >= IDLE) {
         rooms.delete(id)
         clearTimeout(g.timer)
+        clearTimeout(g.cleanup)
         for (const ws of wss.clients) if (ws.room === g) ws.close(4004, 'expired')
       }
     for (const [key, b] of buckets) if (now() >= b.until) buckets.delete(key)
@@ -39,7 +41,10 @@ export function attachGame(server, upgrade, now = Date.now) {
   tick.unref()
   server.on('close', () => {
     clearInterval(tick)
-    for (const g of rooms.values()) clearTimeout(g.timer)
+    for (const g of rooms.values()) {
+      clearTimeout(g.timer)
+      clearTimeout(g.cleanup)
+    }
     wss.close()
   })
   server.on('upgrade', (req, socket, head) => {
@@ -54,6 +59,20 @@ export function attachGame(server, upgrade, now = Date.now) {
     if (!allowed('connect:' + ip, 60, 60000) || wss.clients.size >= 600) return socket.destroy()
     wss.handleUpgrade(req, socket, head, (ws) => {
       ws.alive = true
+      ws.on('close', () => {
+        const g = ws.room
+        if (!g || !rooms.has(g.id)) return
+        if (
+          [...wss.clients].some(
+            (other) => other !== ws && other.room === g && other.readyState === WebSocket.OPEN,
+          )
+        )
+          return
+        g.emptySince = now()
+        clearTimeout(g.cleanup)
+        g.cleanup = setTimeout(expire, IDLE)
+        g.cleanup.unref()
+      })
       ws.on('error', () => ws.terminate())
       ws.on('pong', () => (ws.alive = true))
       const connection = randomUUID()
@@ -76,6 +95,8 @@ export function attachGame(server, upgrade, now = Date.now) {
             throw Error('Дія недоступна')
           const { g, me } = request(input)
           if (!ws.room || input.action === 'join') publish(ws, g, me)
+          clearTimeout(g.cleanup)
+          g.emptySince = null
           ws.room = g
           ws.key = input.key
         } catch (e) {
@@ -97,20 +118,33 @@ export function attachGame(server, upgrade, now = Date.now) {
     ws.send(JSON.stringify(view(g, me)))
   }
   function advance(g) {
+    clearTimeout(g.timer)
     g.rev++
+    g.deadline = null
+    if (g.phase === 'play') {
+      const automatic = g.players[g.turn].bot
+      const delay = automatic ? (g.battle ? 2200 : 1350) : TURN
+      if (!automatic) g.deadline = now() + delay
+      const revision = g.rev
+      g.timer = setTimeout(() => {
+        if (!rooms.has(g.id) || revision !== g.rev) return
+        if (automatic) {
+          play(g, bot(g))
+          advance(g)
+        } else timeout(g)
+      }, delay)
+    }
     for (const ws of wss.clients)
       if (ws.room === g) {
         const me = g.players.findIndex((p) => p.key === ws.key)
         if (me >= 0) publish(ws, g, me)
       }
-    if (g.phase === 'play' && g.players[g.turn].bot)
-      g.timer = setTimeout(
-        () => {
-          play(g, bot(g))
-          advance(g)
-        },
-        g.battle ? 2200 : 1350,
-      )
+  }
+  function timeout(g) {
+    if (g.deadline == null || now() < g.deadline) return
+    const move = g.turn === g.d ? 'take' : g.table.length ? 'pass' : bot(g)
+    play(g, move)
+    advance(g)
   }
   function request({ id, key, name, icon, action, value, rev }) {
     if (typeof key !== 'string' || !/^[-a-f0-9]{36}$/.test(key)) throw Error('Оновіть сторінку')
@@ -126,12 +160,13 @@ export function attachGame(server, upgrade, now = Date.now) {
         players: [],
         phase: 'lobby',
         rev: 0,
-        seen: now(),
+        emptySince: null,
       })
       action = 'join'
     }
     const g = rooms.get(id)
     if (!g) throw Error('Кімната вже закрита')
+    timeout(g)
     let me = g.players.findIndex((p) => p.key === key)
     if (me < 0) {
       if (action !== 'join' || g.phase !== 'lobby' || g.players.length >= 8)
@@ -167,13 +202,14 @@ export function attachGame(server, upgrade, now = Date.now) {
       } else throw Error('Дія недоступна')
       advance(g)
     }
-    g.seen = now()
+
     return { g, me }
   }
   function view(g, me) {
-    const { players, deck, seen, timer, ...state } = g
+    const { players, deck, emptySince, cleanup, timer, deadline, ...state } = g
     return {
       ...state,
+      remaining: deadline == null ? null : Math.max(0, deadline - now()),
       me,
       players: players.map(({ name, bot, hand, icon, draw }, i) => ({
         name,
@@ -189,5 +225,11 @@ export function attachGame(server, upgrade, now = Date.now) {
     }
   }
 
-  return { expire, rooms, wss, allowHttp: (req) => allowed('http:' + address(req), 240, 60000) }
+  return {
+    timeout,
+    expire,
+    rooms,
+    wss,
+    allowHttp: (req) => allowed('http:' + address(req), 240, 60000),
+  }
 }
