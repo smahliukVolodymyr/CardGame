@@ -74,6 +74,7 @@ document.querySelector('dialog').innerHTML =
 <p>The lowest trump starts. Beat each attack with a higher card of the same suit or a trump. Only a higher trump beats a trump.</p>
 <p>Throw in matching ranks, starting with the attacker and moving clockwise past the defender. Passing lasts for the round. You can still throw in after Take. Limit of six attacks or the defender’s starting hand, whichever is smaller.</p>
 <p>With transfers enabled, before covering any card you can pass the attack on with the same rank if the next player has enough cards.</p>
+<p>Drag a card onto the table or onto the highlighted card to beat it. You can also click or tap a card in your hand.</p>
 <p>Each turn lasts 30 seconds. On timeout you lead with the lowest non-trump or lowest trump, pass on throw-ins or take the cards when defending.</p>
 <p>Refill to six, defender last. After taking, skip the defender. Otherwise they lead.</p>
 <p>Double deck · Two copies of 2–K, four aces and two jokers. The joker matching the trump colour is highest. Any trump beats the other joker, which beats all non-trumps. Without trumps both jokers are unbeatable and the first player is picked randomly. Joker attacks cannot be transferred. Three identical positions after the stock runs out result in a draw.</p>`
@@ -81,6 +82,7 @@ document.querySelector('dialog').innerHTML =
 <p>Починає найменший козир. Бийте старшою картою тієї самої масті або козирем. Козир б’є лише старший козир.</p>
 <p>Підкидайте ранги зі столу, починаючи з нападника за годинниковою стрілкою повз захисника. Пас діє до кінця раунду. Після «Забрати» ще можна підкидати. Ліміт — до шести атак і не більше, ніж було карт у захисника.</p>
 <p>З увімкненим переведенням до першого покриття можна перевести атакою того самого рангу, якщо наступному гравцю вистачає карт.</p>
+<p>Перетягніть карту на стіл або на підсвічену карту, щоб її побити. Також можна просто натиснути на карту в руці.</p>
 <p>На хід є 30 секунд. Коли час вичерпано, гра ходить наймолодшою некозирною картою (або наймолодшим козирем), під час підкидання пасує, а в захисті забирає карти.</p>
 <p>Добір до шести, захисник останній. Якщо він забрав, його пропускають. Якщо відбився, він ходить.</p>
 <p>Подвійна колода · По дві копії від двійки до короля, чотири тузи й два джокери. Джокер кольору козиря найсильніший. Другого б’є будь-який козир, а він б’є всі некозирні карти. Без козирів обидва джокери непереможні, перший гравець випадковий. Джокера не переводять. Три однакові позиції після вичерпання колоди дають нічию.</p>`) +
@@ -173,6 +175,7 @@ function connect() {
         pending = null
         retry = 500
         if (data.error) {
+          resetDrag()
           notice.textContent = t(data.error)
           busy = false
           return
@@ -195,6 +198,7 @@ function connect() {
       })
   }
   ws.onclose = (e) => {
+    resetDrag()
     if (socket !== ws) return
     busy = false
     pending = null
@@ -239,6 +243,95 @@ function field(table) {
     ? `<div class=field style="--across:${across};--rows:${Math.ceil(table.length / across)}">${table.map((pair) => '<div class=pair>' + pair.map((c) => card(c)).join('') + '</div>').join('')}</div>`
     : `<p>${t('Перший хід раунду')}</p>`
 }
+let drag = null,
+  dropped = null
+function resetDrag() {
+  const d = drag || dropped
+  d?.ghost?.remove()
+  d?.source.classList.remove('lifted')
+  d?.target.classList.remove('aim', 'over')
+  drag = dropped = null
+}
+function inside(d, x, y) {
+  const r = d.target.getBoundingClientRect()
+  const pad = d.target.matches('.pair') ? 14 : 0
+  return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad
+}
+app.addEventListener('pointerdown', (e) => {
+  const source = e.target.closest('.hand button:enabled')
+  if (!source || busy || drag || dropped || !e.isPrimary || e.button !== 0) return
+  const target =
+    g.turn === g.d
+      ? [...app.querySelectorAll('.pair')].findLast((p) => p.children.length === 1)
+      : app.querySelector('.table')
+  if (!target) return
+  source.setPointerCapture(e.pointerId)
+  drag = {
+    source,
+    target,
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    rect: source.getBoundingClientRect(),
+  }
+})
+app.addEventListener('pointermove', (e) => {
+  const d = drag
+  if (!d || d.id !== e.pointerId) return
+  const dx = e.clientX - d.x,
+    dy = e.clientY - d.y
+  if (!d.ghost) {
+    if (Math.hypot(dx, dy) < 6) return
+    const face = (d.ghost = document.createElement('span'))
+    face.className = 'card dragging' + (d.source.classList.contains('red') ? ' red' : '')
+    face.innerHTML = d.source.innerHTML
+    Object.assign(face.style, {
+      left: d.rect.left + 'px',
+      top: d.rect.top + 'px',
+      width: d.rect.width + 'px',
+      height: d.rect.height + 'px',
+      fontSize: getComputedStyle(d.source).fontSize,
+    })
+    document.body.append(face)
+    d.source.classList.add('lifted')
+    d.target.classList.add('aim')
+  }
+  d.ghost.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) rotate(-5deg) scale(1.06)'
+  d.target.classList.toggle('over', inside(d, e.clientX, e.clientY))
+})
+app.addEventListener('pointerup', (e) => {
+  const d = drag
+  if (!d || e.pointerId !== d.id) return
+  drag = null
+  if (!d.ghost) return
+  dropped = d
+  d.target.classList.remove('aim', 'over')
+  // A drag can also synthesize a click on the captured button.
+  const suppress = (ev) => {
+    ev.preventDefault()
+    ev.stopImmediatePropagation()
+  }
+  d.source.addEventListener('click', suppress, { capture: true, once: true })
+  setTimeout(() => d.source.removeEventListener('click', suppress, true), 350)
+  if (!inside(d, e.clientX, e.clientY) || busy || socket?.readyState !== WebSocket.OPEN) {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      flight(d.ghost, d.source, d.source.dataset.id)
+    resetDrag()
+    return
+  }
+  send('move', d.source.dataset.id)
+})
+for (const type of ['pointercancel', 'lostpointercapture'])
+  app.addEventListener(type, (e) => {
+    if (drag?.id === e.pointerId) resetDrag()
+  })
+window.addEventListener('blur', () => {
+  if (drag) resetDrag()
+})
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drag) resetDrag()
+})
+
 function flight(from, to, c, delay = 0) {
   if (!from || !to) return
   const a = from.getBoundingClientRect(),
@@ -264,16 +357,26 @@ function flight(from, to, c, delay = 0) {
     y = a.top + a.height / 2 - b.top - b.height / 2
   const end = to.matches('.pair span+span') ? 'rotate(6deg)' : 'rotate(0deg)'
   if (to.classList.contains('card')) to.style.visibility = 'hidden'
+  const placing = to.closest('.table')
+  const carried = from.classList.contains('dragging')
+  const duration = placing ? (carried ? 580 : from.closest('.hand') ? 1750 : 1000) : 420
+  const startScale = Math.min(1.25, a.width / w)
   const anim = face.animate(
     [
-      { transform: `translate(${x}px,${y}px) rotate(-13deg) scale(.78)` },
+      { transform: `translate(${x}px,${y}px) rotate(-5deg) scale(${placing ? startScale : 0.78})` },
       {
-        transform: `translate(${x * 0.44}px,${y * 0.44 - 25}px) rotate(-4deg) scale(1.06)`,
+        transform: `translate(${x * 0.44}px,${y * 0.44 - (carried ? 12 : placing ? 48 : 25)}px) rotate(-4deg) scale(1.06)`,
         offset: 0.52,
       },
+      ...(placing
+        ? [
+            { transform: end + ' translateY(-3px) scale(1.04)', offset: 0.86 },
+            { transform: end + ' scale(.98)', offset: 0.95 },
+          ]
+        : []),
       { transform: end },
     ],
-    { duration: 420, delay, easing: 'ease-in-out', fill: 'both' },
+    { duration, delay, easing: 'ease-in-out', fill: 'both' },
   )
   anim.finished.then(() => {
     face.remove()
@@ -292,6 +395,7 @@ function countdown() {
 setInterval(countdown, 250)
 async function update(data) {
   const prev = g
+  if (drag) resetDrag()
   const show =
     prev?.phase === 'play' &&
     !document.hidden &&
@@ -304,20 +408,22 @@ async function update(data) {
     const added = table.flat().filter((c) => !prev.table.flat().includes(c))
     if (added.length) {
       q('.table').innerHTML = field(table)
-      await Promise.all(
-        added.map((c) => {
-          const source = q('.hand [data-id="' + c + '"]')
-          if (source) source.style.visibility = 'hidden'
-          return flight(
-            source || q('[data-seat="' + prev.turn + '"]'),
-            q('.table [data-id="' + c + '"]'),
-            c,
-          )
-        }),
-      )
+      const flights = added.map((c) => {
+        const source = q('.hand [data-id="' + c + '"]')
+        if (source) source.style.visibility = 'hidden'
+        return flight(
+          (dropped?.source === source ? dropped?.ghost : null) ||
+            source ||
+            q('[data-seat="' + prev.turn + '"]'),
+          q('.table [data-id="' + c + '"]'),
+          c,
+        )
+      })
+      resetDrag()
+      await Promise.all(flights)
     }
     if (data.battle) {
-      await pause(170)
+      await pause(480)
       const target =
         data.battle.taker === null
           ? q('.discard')
@@ -332,6 +438,7 @@ async function update(data) {
       )
     }
   }
+  resetDrag()
   g = data
   render()
   if (data.phase !== 'play') return

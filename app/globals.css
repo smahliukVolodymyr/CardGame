@@ -909,3 +909,33 @@ body:has(.welcome) #notice:empty {
 .light .clock.urgent {
   color: #ad2913;
 }
+.hand .card:enabled {
+  touch-action: pan-x;
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.hand .card.lifted {
+  opacity: 0.2;
+}
+.card.dragging {
+  position: fixed;
+  pointer-events: none;
+  z-index: 20;
+  margin: 0;
+  box-shadow: 0 15px 28px #001a1666;
+  will-change: transform;
+}
+.dragging i {
+  font-size: 1.4em;
+}
+.playing .aim {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.playing .aim.over {
+  outline-style: solid;
+  background: #efbd4930;
+  box-shadow: 0 0 22px #ffcf6055;
+}
