@@ -116,3 +116,20 @@ test('only tied seats play again and cannot reach their reserve', () => {
   assert.deepEqual(choices(g, 2), [])
   assert.deepEqual(g.extra.order, [0, 1])
 })
+test('ace wins the three and both can be played immediately, reserve stays hidden', () => {
+  const g = game('war')
+  g.warHand = 3
+  g.players[0].hand = ['14♠', '4♥', '8♣', '5♠']
+  g.players[1].hand = ['3♦', '6♣', '10♥', '11♠']
+  chooseWar(g, 0, '14♠')
+  chooseWar(g, 1, '3♦')
+  settleWar(g)
+  assert.deepEqual(new Set(choices(g, 0)), new Set(['4♥', '8♣', '14♠', '3♦']))
+  assert.deepEqual(choices(g, 1), ['6♣', '10♥', '11♠'])
+  assert.equal(g.players[0].hand.length, 5)
+  chooseWar(g, 0, '3♦')
+  chooseWar(g, 1, '11♠')
+  settleWar(g)
+  assert.deepEqual(choices(g, 0), ['4♥', '8♣', '14♠'])
+  assert.ok(choices(g, 1).includes('3♦'))
+})

@@ -1248,3 +1248,46 @@ body:has(.welcome) #notice:empty {
     }
   }
 }
+.rack .tile:enabled,
+.rack .flipSource,
+.memory button.back:enabled {
+  cursor: grab;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.memory button.back:enabled {
+  touch-action: none;
+}
+.rack .lifted,
+.memory .lifted {
+  opacity: 0.2;
+}
+.back.dragging {
+  position: fixed;
+  pointer-events: none;
+  z-index: 20;
+  box-shadow: 0 12px 24px #0005;
+}
+.rack .flipSource {
+  min-width: 46px;
+  height: 62px;
+  font-size: 20px;
+  margin: 0;
+  padding: 0;
+  background: repeating-linear-gradient(45deg, #235b56 0 3px, #37756d 3px 5px);
+  color: white;
+}
+.rack,
+.hand {
+  overscroll-behavior-x: contain;
+  scrollbar-color: #66998c transparent;
+}
+.rack .tile:enabled {
+  flex-shrink: 0;
+}
+@media (max-width: 500px) {
+  .variant-title {
+    font-size: 12px;
+  }
+}

@@ -128,8 +128,8 @@ const descriptions = en
   ? {
       war: [
         'Take all the cards or hold the most after 100 rounds.',
-        'The 52 cards are split equally. Leftovers go to the first winner. In Classic, flip the top card in turn. In strategy mode everyone secretly chooses one of 3 or 5 cards within 15 seconds. Missing choices are filled at random. Cards turn over together, then hands refill from each player’s pile. Aces are high, twos are low. Suits do not matter.',
-        'The highest card wins the pile. Tied leaders with cards flip again. If none can play, the pile carries over to the remaining players. The winner adds the shuffled pile to the bottom and starts the next round. Empty hands watch. A tie for first at the limit is a draw.',
+        'The 52 cards are split equally. Leftovers go to the first winner. In Classic, flip the top card in turn. In strategy mode everyone secretly chooses one card from a hand starting at 3 or 5 cards within 15 seconds. Missing choices are filled at random. Cards turn over together. All winnings go straight into your hand. If you fall below the starting size, draw from your reserve. Scroll sideways to see every card. Aces are high, twos are low. Suits do not matter.',
+        'The highest card wins the pile. Tied leaders with cards flip again. If none can play, the pile carries over to the remaining players. Only Classic puts winnings under the deck. Empty hands watch. A tie for first at the limit is a draw.',
       ],
       eights: [
         'Be the first to play all five cards.',
@@ -150,8 +150,8 @@ const descriptions = en
   : {
       war: [
         'Зберіть усі карти або залиштеся з найбільшою кількістю після 100 раундів.',
-        '52 карти ділять порівну. Залишок дістанеться переможцю першого раунду. У класичному режимі по черзі відкривайте верхню карту. У стратегічному всі одночасно й таємно вибирають одну з 3 або 5 карт. Через 15 секунд гра випадково вибере карту за тих, хто не встиг. Карти відкриваються разом. Рука поповнюється з власної колоди. Туз найстарший, двійка наймолодша. Масть не важлива.',
-        'Найстарша карта забирає стіл. Якщо таких кілька, їхні власники, які мають карти, відкривають ще по одній. Якщо ніхто з них не може ходити, боротьбу продовжують решта. Переможець кладе перемішаний виграш під свою колоду й починає наступний раунд. Без карт можна спостерігати. За рівності лідерів після 100 раундів — нічия.',
+        '52 карти ділять порівну. Залишок дістанеться переможцю першого раунду. У класичному режимі по черзі відкривайте верхню карту. У стратегічному всі одночасно й таємно вибирають карту з руки. На старті у вас 3 або 5 карт. Через 15 секунд гра випадково вибере карту за тих, хто не встиг. Карти відкриваються разом. Усі виграні карти одразу переходять у руку. Якщо карт менше, ніж на старті, гра автоматично поповнить руку із запасу. Гортайте руку вбік. Туз найстарший, двійка наймолодша. Масть не важлива.',
+        'Найстарша карта забирає стіл. Якщо таких кілька, їхні власники, які мають карти, відкривають ще по одній. Якщо ніхто з них не може ходити, боротьбу продовжують решта. Лише в класичному режимі виграш іде під колоду. Без карт можна спостерігати. За рівності лідерів після 100 раундів — нічия.',
       ],
       eights: [
         'Першим позбудьтеся всіх п’яти карт.',
@@ -204,7 +204,9 @@ function picker(state, locked) {
 let eight
 function selectEight(c) {
   eight = c
+  const scroll = app.querySelector('.rack').scrollLeft
   render()
+  app.querySelector('.rack').scrollLeft = scroll
 }
 function variantBoard(seats, name) {
   const { mode, players, turn, me, board: x, moves } = g
@@ -217,7 +219,7 @@ function variantBoard(seats, name) {
     `<button class=gold onclick="send('move','${move}')">${title}</button>`
   const hand = players[me].hand || []
   const tile = (c, move, click) =>
-    `<button class="tile" ${mode === 'president' && move ? `data-amount="×${move.split(':')[1]}"` : ''} ${mine && move ? `onclick="${click || "send('move','" + move + "')"}"` : 'disabled'}>${card(c)}</button>`
+    `<button class="tile" data-play="${click ? 'eight' : move}" ${mode === 'president' && move ? `data-amount="×${move.split(':')[1]}"` : ''} ${mine && move ? `onclick="${click || "send('move','" + move + "')"}"` : 'disabled'}>${card(c)}</button>`
   let middle = '',
     buttons = '',
     help = '',
@@ -230,7 +232,7 @@ function variantBoard(seats, name) {
         .map((c, i) =>
           c === null
             ? '<span></span>'
-            : `<button class="${c === 'back' ? 'back' : 'revealed'}" aria-label="${text('Карта', 'Card')} ${i + 1}" ${moves.includes(String(i)) ? `onclick="send('move','${i}')"` : 'disabled'}>${c === 'back' ? i + 1 : card(c)}</button>`,
+            : `<button class="${c === 'back' ? 'back' : 'revealed'}" data-memory="${i}" aria-label="${text('Карта', 'Card')} ${i + 1}" ${moves.includes(String(i)) ? `onclick="send('move','${i}')"` : 'disabled'}>${c === 'back' ? i + 1 : card(c)}</button>`,
         )
         .join('') +
       '</div>'
@@ -265,10 +267,16 @@ function variantBoard(seats, name) {
         const slot = face
           ? card(face.card)
           : `<span class="war-slot ${chosen ? 'back' : 'empty'}">${chosen ? '♠' : '…'}</span>`
-        return `<div class="showcard ${x.top.includes(i) ? 'highest' : ''}">${slot}<small>${name(i)}</small></div>`
+        return `<div data-slot="${i}" class="showcard ${x.top.includes(i) ? 'highest' : ''}">${slot}<small>${name(i)}</small></div>`
       })
       .join('')
-    bottom = hand.map((c) => tile(c, moves.includes(c) && c)).join('')
+    bottom = hand
+      .filter((c) => c !== x.selected)
+      .map((c) => tile(c, moves.includes(c) && c))
+      .join('')
+    if (!x.reveal && x.previous === me) help += ' · +' + x.collected
+    if (!x.reveal && waiting && hand.length === 1)
+      bottom = '<small>' + text('Карта на столі', 'Card on table') + '</small>'
     buttons = x.reveal
       ? text('Карти відкрито', 'Cards revealed')
       : waiting
@@ -293,12 +301,15 @@ function variantBoard(seats, name) {
           ({ seat, card: c }) => `<div class=showcard>${card(c)}<small>${name(seat)}</small></div>`,
         )
         .join('') || '<div class="back pile">♠</div>'
+    bottom = mine
+      ? `<button class="back flipSource" data-play="flip" onclick="send('move','flip')">♠</button>`
+      : ''
     buttons = mine
       ? action('flip', text('Відкрити карту', 'Flip card'))
       : text('Старша карта забирає стіл', 'Highest card takes the pile')
   } else if (mode === 'eights') {
     help = text('Масть', 'Suit') + ' ' + x.suit + ' · ' + t('Колода') + ' ' + x.stock
-    middle = card(x.top)
+    middle = card(x.top) + (eight ? card(eight) : '')
     bottom = hand
       .map((c) =>
         parseInt(c) === 8
@@ -342,12 +353,13 @@ function variantBoard(seats, name) {
         )
   }
   app.innerHTML = `<div class=players style="--cols:${n > 6 ? 4 : n};--mobile:${Math.min(4, n)}">${seats}</div>
- <div class=variant-title>${titles[mode]}</div>
+ <div class=variant-title>${titles[mode]}${simultaneous ? ' · ' + text('Рука ', 'Hand ') + (hand.length - (x.selected && !x.reveal ? 1 : 0)) + ' · ' + text('Запас ', 'Reserve ') + (players[me].count - hand.length) : ''}</div>
  <h2>${g.endsAt ? '<span class=clock role=timer></span>' : ''}${heading || (mine ? t('Ваш хід') : t('Ходить') + ' ' + name(turn))}</h2>
  <small class=matchup>${help}</small>
  <div class="arena ${mode}">${middle}</div>
  <div class="rack ${mode}">${bottom}</div>
  <footer>${buttons}</footer>`
+  rackScroll()
   countdown()
 }
 
@@ -508,12 +520,16 @@ function inside(d, x, y) {
   return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad
 }
 app.addEventListener('pointerdown', (e) => {
-  const source = e.target.closest('.hand button:enabled')
+  const source = e.target.closest(
+    '.hand button:enabled, .rack button:enabled, .memory button.back:enabled',
+  )
   if (!source || busy || drag || dropped || !e.isPrimary || e.button !== 0) return
   const target =
-    g.turn === g.d
-      ? [...app.querySelectorAll('.pair')].findLast((p) => p.children.length === 1)
-      : app.querySelector('.table')
+    g.mode !== 'durak'
+      ? app.querySelector('.arena')
+      : g.turn === g.d
+        ? [...app.querySelectorAll('.pair')].findLast((p) => p.children.length === 1)
+        : app.querySelector('.table')
   if (!target) return
   source.setPointerCapture(e.pointerId)
   drag = {
@@ -533,14 +549,18 @@ app.addEventListener('pointermove', (e) => {
   if (!d.ghost) {
     if (Math.hypot(dx, dy) < 6) return
     const face = (d.ghost = document.createElement('span'))
-    face.className = 'card dragging' + (d.source.classList.contains('red') ? ' red' : '')
-    face.innerHTML = d.source.innerHTML
+    const original = d.source.querySelector('.card') || d.source
+    face.className =
+      (original.classList.contains('back') ? 'back' : 'card') +
+      ' dragging' +
+      (original.classList.contains('red') ? ' red' : '')
+    face.innerHTML = original.innerHTML
     Object.assign(face.style, {
       left: d.rect.left + 'px',
       top: d.rect.top + 'px',
       width: d.rect.width + 'px',
       height: d.rect.height + 'px',
-      fontSize: getComputedStyle(d.source).fontSize,
+      fontSize: getComputedStyle(original).fontSize,
     })
     document.body.append(face)
     d.source.classList.add('lifted')
@@ -565,11 +585,17 @@ app.addEventListener('pointerup', (e) => {
   setTimeout(() => d.source.removeEventListener('click', suppress, true), 350)
   if (!inside(d, e.clientX, e.clientY) || busy || socket?.readyState !== WebSocket.OPEN) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      flight(d.ghost, d.source, d.source.dataset.id)
+      flight(d.ghost, d.source, d.source.dataset.id || d.source.querySelector('.card')?.dataset.id)
     resetDrag()
     return
   }
-  send('move', d.source.dataset.id)
+  if (d.source.dataset.play === 'eight') {
+    const c = d.source.querySelector('.card').dataset.id
+    resetDrag()
+    selectEight(c)
+    return
+  }
+  send('move', d.source.dataset.play ?? d.source.dataset.memory ?? d.source.dataset.id)
 })
 for (const type of ['pointercancel', 'lostpointercapture'])
   app.addEventListener(type, (e) => {
@@ -608,8 +634,16 @@ function flight(from, to, c, delay = 0) {
   const end = to.matches('.pair span+span') ? 'rotate(6deg)' : 'rotate(0deg)'
   if (to.classList.contains('card')) to.style.visibility = 'hidden'
   const placing = to.closest('.table')
-  const carried = from.classList.contains('dragging')
-  const duration = placing ? (carried ? 580 : from.closest('.hand') ? 1750 : 1000) : 420
+  const carried = from.classList?.contains('dragging')
+  const duration = !from.classList
+    ? 680
+    : placing
+      ? carried
+        ? 580
+        : from.closest('.hand')
+          ? 1750
+          : 1000
+      : 420
   const startScale = Math.min(1.25, a.width / w)
   const anim = face.animate(
     [
@@ -643,12 +677,77 @@ function countdown() {
   clock.classList.toggle('urgent', seconds <= 5)
 }
 setInterval(countdown, 250)
+function rackScroll() {
+  const rack = app.querySelector('.rack,.hand')
+  if (!rack) return
+  rack.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || !e.deltaY || rack.scrollWidth <= rack.clientWidth) return
+      e.preventDefault()
+      rack.scrollLeft += e.deltaY
+    },
+    { passive: false },
+  )
+}
+function animated() {
+  return !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+async function variantUpdate(data) {
+  const prev = g
+  const playing = prev?.phase === 'play' && data.mode === prev.mode
+  const war = playing && data.mode === 'war' && data.warHand
+  // A peer can lock in a choice while this player is still dragging.
+  if (war && drag && !data.board.reveal && !prev.board.reveal && data.moves.length) {
+    g = data
+    for (const i of data.board.ready) {
+      const slot = app.querySelector('[data-slot="' + i + '"] .war-slot')
+      if (slot) {
+        slot.className = 'war-slot back'
+        slot.textContent = '♠'
+      }
+    }
+    return
+  }
+  const scroll = app.querySelector('.rack')?.scrollLeft || 0
+  const collect = war && prev.board.reveal && !data.board.reveal && data.board.previous != null
+  const ownWin = collect && data.board.previous === data.me
+  const sources = [...app.querySelectorAll('.arena .showcard .card')].map((el) => ({
+    c: el.dataset.id,
+    rect: el.getBoundingClientRect(),
+  }))
+  const played = dropped?.ghost?.getBoundingClientRect()
+  const sourceCard = dropped?.source.querySelector('.card')?.dataset.id
+  const memoryIndex = dropped?.source.dataset.memory
+  resetDrag()
+  eight = null
+  g = data
+  render()
+  if (!playing) return
+  const rack = app.querySelector('.rack')
+  if (rack) rack.scrollLeft = ownWin ? rack.scrollWidth : scroll
+  if (!animated()) return
+  if (collect) {
+    const target = app.querySelector('[data-seat="' + data.board.previous + '"]')
+    sources.forEach(({ c, rect }, i) => {
+      const cardNode = ownWin && rack?.querySelector('[data-id="' + c + '"]')
+      flight({ getBoundingClientRect: () => rect }, cardNode || target, c, i * 85)
+    })
+  } else if (played) {
+    const dest = war
+      ? app.querySelector(
+          '[data-slot="' + data.me + '"] .war-slot, [data-slot="' + data.me + '"] .card',
+        )
+      : memoryIndex != null
+        ? app.querySelector('[data-memory="' + memoryIndex + '"] .card')
+        : app.querySelector('.arena .card')
+    if (dest) flight({ getBoundingClientRect: () => played }, dest, dest.dataset.id || sourceCard)
+  }
+}
+
 async function update(data) {
   if (data.mode !== 'durak') {
-    eight = null
-    g = data
-    render()
-    return
+    return variantUpdate(data)
   }
   const prev = g
   if (drag) resetDrag()
@@ -773,6 +872,7 @@ function render() {
      )
      .join('') || '<small>' + t('Автодобір до 6 після раунду') + '</small>'
  }</footer>`
+  rackScroll()
   countdown()
 }
 Object.assign(window, { showRules, selectEight, send, choose, changeSetting, saveForm, invite })

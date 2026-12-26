@@ -1,3 +1,4 @@
+import { playableWarHand } from './games.mjs'
 import { strategic, choices, chooseWar, autoWar, settleWar } from './games.mjs'
 import { WebSocketServer, WebSocket } from 'ws'
 import { randomUUID } from 'node:crypto'
@@ -293,7 +294,7 @@ export function attachGame(server, upgrade, now = Date.now) {
             : g.mode !== 'war'
               ? hand
               : strategic(g)
-                ? hand.slice(0, g.warHand - (extra?.reveal && extra.order.includes(me) ? 1 : 0))
+                ? playableWarHand(g, me)
                 : undefined,
       })),
       stock: deck?.length,

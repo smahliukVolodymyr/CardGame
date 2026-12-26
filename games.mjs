@@ -124,7 +124,14 @@ function resolveWar(g) {
     return
   }
   x.last.winner = winner
-  g.players[winner].hand.push(...shuffle(x.pot))
+  if (strategic(g)) {
+    // The visible prefix is playable. Keep the reserve behind the winnings.
+    const hand = g.players[winner].hand
+    const at = x.visible[winner]
+    hand.splice(at, 0, ...x.pot)
+    x.visible[winner] += x.pot.length
+    x.last.collected = x.pot.length
+  } else g.players[winner].hand.push(...shuffle(x.pot))
   x.pot = []
   const active = g.players.map((_, i) => i).filter(live)
   if (active.length === 1) return end(g, winner)
@@ -257,10 +264,13 @@ export function publicBoard(g) {
 export function strategic(g) {
   return g.mode === 'war' && g.warHand > 0
 }
+export function playableWarHand(g, seat) {
+  return g.players[seat].hand.slice(0, g.extra?.visible?.[seat] ?? g.warHand)
+}
 export function choices(g, seat) {
   const x = g.extra
   if (!x.order.includes(seat) || x.picks[seat] || x.reveal) return []
-  return g.players[seat].hand.slice(0, g.warHand)
+  return playableWarHand(g, seat)
 }
 export function chooseWar(g, seat, card) {
   if (!choices(g, seat).includes(card)) throw Error('Недоступний хід')
@@ -268,9 +278,11 @@ export function chooseWar(g, seat, card) {
   x.picks[seat] = card
   if (!x.order.every((i) => x.picks[i])) return
   x.reveal = true
+  x.visible ??= g.players.map((p) => Math.min(p.hand.length, g.warHand))
   for (const i of x.order) {
     const c = x.picks[i]
     const hand = g.players[i].hand
+    x.visible[i]--
     hand.splice(hand.indexOf(c), 1)
     x.pot.push(c)
     x.shown.push({ seat: i, card: c })
@@ -290,6 +302,9 @@ export function settleWar(g) {
   x.reveal = false
   x.pickStart = null
   resolveWar(g)
+  x.visible = x.visible.map((count, i) =>
+    Math.min(g.players[i].hand.length, Math.max(count, g.warHand)),
+  )
 }
 export function warView(g) {
   const x = g.extra
@@ -305,5 +320,6 @@ export function warView(g) {
     top,
     duel: !!x.last && x.last.winner === null,
     previous: x.last?.winner,
+    collected: x.last?.collected,
   }
 }
