@@ -1,0 +1,94 @@
+<!doctype html><html lang=uk><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Козир • Дурень онлайн</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff9eb;background:radial-gradient(ellipse at 50% 30%,#175449,#082521 85%) fixed;font:16px system-ui;min-height:100vh}
+main,header{width:min(94%,940px);margin:auto;text-align:center}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #ffffff29;margin-bottom:32px}strong{letter-spacing:4px;color:#ffda89}a{color:inherit;text-decoration:none}
+h1,h2{font:normal clamp(34px,6vw,60px) Georgia;margin:16px 0}h2{font-size:30px}
+p,small{color:#c0d9cc}button,input,select,.seat{font:inherit;border:1px solid #ffffff38;border-radius:13px;background:#0c332f;color:inherit;padding:12px 16px;margin:4px;max-width:100%}
+button,select{cursor:pointer}button:hover:enabled,.active{border-color:#ffda89;box-shadow:0 0 0 2px #ffda8933}
+.gold{background:#ffda89;color:#182d25;font-weight:700}button:disabled{opacity:.52;cursor:default}
+.panel{max-width:530px;margin:4vh auto;padding:24px 14px;background:#04201f66;border:1px solid #ffffff26;border-radius:24px}
+.card{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:space-between;vertical-align:middle;background:#fff9ec;color:#172e2a;font:bold 22px Georgia;width:70px;height:102px;padding:7px;border-radius:9px;margin:3px;box-shadow:0 4px 9px #0003}
+.card{position:relative}.card b{position:absolute;right:4px;bottom:3px;color:#996200;font-size:14px}.avatar{font-size:24px;padding:7px}.red{color:#bc3544}.card i{align-self:center;font:34px Georgia}.card:enabled{transform:translateY(-6px);outline:2px solid #ffda89}.card:hover:enabled{transform:translateY(-12px)}
+.fan{padding:35px 0 24px}.fan span{transform:scale(1.35);position:relative}.fan span:first-child{transform:translateY(12px) rotate(-19deg) scale(1.35)}.fan span:last-child{transform:translateY(12px) rotate(19deg) scale(1.35)}
+.seat{display:inline-block;overflow-wrap:anywhere}.table{min-height:166px;padding:22px 0;border:1px dashed #fff3;border-radius:35px;margin:20px auto}.pair{display:inline-block;margin:0 8px 22px}.pair span+span{margin-left:-40px;transform:translateY(25px) rotate(9deg)}
+#notice{text-align:center;color:#ffda89;min-height:26px}footer{padding:26px}input{width:230px}
+@media(max-width:550px){.card{width:53px;height:80px;font-size:18px;margin:2px}.card i{font-size:26px}.seat{padding:7px;font-size:14px}.pair span+span{margin-left:-29px}header{margin-bottom:12px}}
+</style>
+<header><a href="/"><strong>♠ КОЗИР</strong></a><small>Дурень онлайн</small></header>
+<div id="notice" role=status></div><main id="app"></main>
+<script>
+const app=document.querySelector('main'),notice=document.querySelector('#notice')
+let id=location.hash.slice(1),g,busy=false,joined=false
+const bytes=crypto.getRandomValues(new Uint8Array(18))
+const key=localStorage.seatKey||=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const label=c=>({11:'J',12:'Q',13:'K',14:'A'}[parseInt(c)]||parseInt(c))+c.at(-1)
+function card(c,hand=false){
+ const tag=hand?'button':'span'
+ return `<${tag} class="card ${'♥♦'.includes(c.at(-1))?'red':''}" ${hand?(g.moves.includes(c)?`onclick="send('move','${c}')"`:'disabled'):''}>${label(c)}${hand&&c.endsWith(g.trump)?"<b title=Козир>♛</b>":""}<i>${c.at(-1)}</i></${tag}>`
+}
+const icons=['🦊','🐼','🐯','🐸','🐙','🐨','🦉','🐺']
+let icon=Number(localStorage.icon)||0
+function choose(i){
+ icon=i
+ localStorage.icon=i
+ document.querySelectorAll('.avatar').forEach((el,k)=>el.classList.toggle('active',k===i))
+}
+function welcome(){
+ app.innerHTML=`<section class=panel><div class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
+ <h1>${id?'Вас запросили':'Гра в дурня'}</h1><p>2–8 гравців · З друзями або ботами</p>
+ <p>Оберіть іконку</p><div>${icons.map((v,i)=>`<button class="avatar ${icon===i?"active":""}" onclick="choose(${i})">${v}</button>`).join("")}</div><br><form><input maxlength=18 placeholder="Ваше ім’я" aria-label="Ваше ім’я"><br><button class=gold>${id?'Приєднатися':'Створити кімнату'}</button></form>
+ <p>Без реєстрації · Вхід за посиланням</p></section>`
+ app.querySelector('input').value=localStorage.nick||''
+ app.querySelector('form').onsubmit=e=>{e.preventDefault();localStorage.nick=app.querySelector('input').value.trim();send(id?'join':'create')}
+}
+async function send(action,value,rev=g?.rev){
+ if(busy){if(action)setTimeout(()=>send(action,value,rev),100);return}
+ busy=true
+ try{
+ const r=await fetch('/',{method:'POST',body:JSON.stringify({key,id,icon,action,value,name:localStorage.nick,rev}),signal:AbortSignal.timeout(60000)})
+ const data=await r.json()
+ if(data.error){notice.textContent=data.error;if(!joined)welcome();return}
+ if(notice.dataset.offline){notice.textContent='';delete notice.dataset.offline}
+ joined=true
+ id=data.id
+ history.replaceState(null,'','#'+id)
+ localStorage['room'+id]='yes'
+ if(g?.rev!==data.rev){notice.textContent="";g=data;render()}
+ }catch(e){notice.dataset.offline=1;notice.textContent=joined?'Відновлюємо зв’язок…':'Не вдалося підключитися. Спробуйте ще раз.'}
+ finally{busy=false}
+}
+async function invite(){
+ try{await navigator.clipboard.writeText(location.href);notice.textContent='Посилання скопійовано'}catch{prompt('Посилання',location.href)}
+}
+function render(){
+ const {me,players,turn,phase,moves}=g,n=players.length,host=me===0,lobby=phase==='lobby'
+ const name=i=>i===me?'Ви':esc(players[i].name)
+ const seats=players.map((p,i)=>`<span class="seat ${phase==='play'&&turn===i?'active':''}"><small>№${i+1}</small> ${p.bot?"🤖":icons[p.icon]} ${name(i)} ${lobby?(i===0?'♛':host&&p.bot?`<button onclick="send('remove',${i})">×</button>`:''):' · '+p.count}</span>`).join('')
+ if(lobby){
+ const size=n>6?52:g.size|| (n>4?52:36)
+ app.innerHTML=`<section class=panel><strong>КІМНАТА · ${n}/8</strong><h2>Хто за столом?</h2>${seats}<p><button onclick="invite()">Копіювати посилання</button>${host&&n<8?`<button onclick="send('bot')">+ Бот</button>`:''}</p>
+ <div class=row>Колода<select aria-label="Колода" onchange="send('size',+this.value)" ${host?'':'disabled'}>
+ ${[0,36,52].map(v=>`<option value="${v}" ${v===36&&n>6?'disabled':''} ${v===(n>6&&g.size===36?52:g.size||0)?'selected':''}>${v||'Авто · '+size} карт</option>`).join('')}</select></div>
+ <div class=row>Правила<button onclick="send('transfer')" ${host?'':'disabled'}>${g.transfer?'Перевідний':'Підкидний'} ⇄</button></div>
+ <p>${size===52?'Від двійки':'Від шістки'} до туза · По 6 карт на руки</p>
+ ${host?`<button class=gold onclick="send('start')" ${n<2?'disabled':''}>Почати гру</button>`:'Чекаємо на початок гри'}</section>`
+ return
+ }
+ if(phase==='end'){app.innerHTML=`<h1>${esc(g.result)}</h1>${seats}<p>${host?`<button onclick="send('reset')">До кімнати</button><button class=gold onclick="send('start')">Реванш</button>`:'Очікуємо на реванш'}</p>`;return}
+ const hand=players[me].hand.sort((a,b)=>a.at(-1).localeCompare(b.at(-1))||parseInt(a)-parseInt(b))
+ app.innerHTML=`${seats}<div style="margin-top:16px">${g.bottom?card(g.bottom):''} <strong>Козир ${g.trump}</strong> · Колода ${g.stock} · Відбій ${g.discard}</div>
+<small>Автодобір до 6 після раунду${players[me].draw?' · Останній добір +'+players[me].draw:''}</small>
+ <h2>${me!==turn?'Ходить '+name(turn):turn===g.d?'Відбийте останню карту':g.table.length?'Підкиньте або пасуйте':'Ваш хід'}</h2>
+ <small>${name(g.a)} → ${name(g.d)} ${g.taking?' · забирає':''}</small>
+ <div class=table>${g.table.map(pair=>'<div class=pair>'+pair.map(c=>card(c)).join('')+'</div>').join('')||'<p>Перший хід раунду</p>'}</div>
+ ${hand.map(c=>card(c,true)).join('')||'Карт немає'}
+ <footer>${moves.filter(m=>m==='pass'||m==='take'||m.startsWith('>')).map(m=>`<button class=gold onclick="send('move','${m}')">${m==='pass'?'Пас':m==='take'?'Забрати':'Перевести '+label(m.slice(1))}</button>`).join('')}</footer>`
+}
+welcome()
+if(id&&localStorage['room'+id])send('join')
+setInterval(()=>{if(joined&&!busy)send()},1000)
+onhashchange=()=>location.reload()
+</script></html>
+
