@@ -52,6 +52,9 @@ export function start(g) {
       round: 1,
       order: g.players.map((_, i) => (g.turn + i) % g.players.length),
       shown: [],
+      picks: {},
+      reveal: false,
+      pickStart: null,
       last: null,
     })
   } else {
@@ -97,6 +100,10 @@ function war(g) {
     g.turn = x.order[0]
     return
   }
+  resolveWar(g)
+}
+function resolveWar(g) {
+  const x = g.extra
   const high = Math.max(...x.shown.map((a) => rank(a.card)))
   const tied = x.shown.filter((a) => rank(a.card) === high).map((a) => a.seat)
   const live = (i) => g.players[i].hand.length > 0
@@ -218,6 +225,7 @@ export function bot(g) {
   return options.find((m) => rank(m) !== 8) || options[randomInt(options.length)]
 }
 export function publicBoard(g) {
+  if (g.extra && strategic(g)) return warView(g)
   const x = g.extra
   if (!x) return
   switch (g.mode) {
@@ -243,5 +251,59 @@ export function publicBoard(g) {
       }
     case 'president':
       return { cards: x.cards, passed: x.passed, leader: x.leader }
+  }
+}
+
+export function strategic(g) {
+  return g.mode === 'war' && g.warHand > 0
+}
+export function choices(g, seat) {
+  const x = g.extra
+  if (!x.order.includes(seat) || x.picks[seat] || x.reveal) return []
+  return g.players[seat].hand.slice(0, g.warHand)
+}
+export function chooseWar(g, seat, card) {
+  if (!choices(g, seat).includes(card)) throw Error('Недоступний хід')
+  const x = g.extra
+  x.picks[seat] = card
+  if (!x.order.every((i) => x.picks[i])) return
+  x.reveal = true
+  for (const i of x.order) {
+    const c = x.picks[i]
+    const hand = g.players[i].hand
+    hand.splice(hand.indexOf(c), 1)
+    x.pot.push(c)
+    x.shown.push({ seat: i, card: c })
+  }
+}
+export function autoWar(g, botsOnly) {
+  for (const i of g.extra.order) {
+    if (botsOnly && !g.players[i].bot) continue
+    const hand = choices(g, i)
+    if (hand.length) chooseWar(g, i, hand[randomInt(hand.length)])
+  }
+}
+export function settleWar(g) {
+  const x = g.extra
+  if (!x.reveal) throw Error('Недоступний хід')
+  x.picks = {}
+  x.reveal = false
+  x.pickStart = null
+  resolveWar(g)
+}
+export function warView(g) {
+  const x = g.extra
+  const high = Math.max(...x.shown.map((a) => rank(a.card)))
+  const top = x.shown.filter((a) => rank(a.card) === high).map((a) => a.seat)
+  return {
+    round: x.round,
+    pot: x.pot.length,
+    order: x.order,
+    ready: Object.keys(x.picks).map(Number),
+    shown: x.shown,
+    reveal: x.reveal,
+    top,
+    duel: !!x.last && x.last.winner === null,
+    previous: x.last?.winner,
   }
 }

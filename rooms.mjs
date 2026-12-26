@@ -1,3 +1,4 @@
+import { strategic, choices, chooseWar, autoWar, settleWar } from './games.mjs'
 import { WebSocketServer, WebSocket } from 'ws'
 import { randomUUID } from 'node:crypto'
 import { start, play, moves, bot, modes, publicBoard, resolvePair } from './games.mjs'
@@ -117,11 +118,37 @@ export function attachGame(server, upgrade, now = Date.now) {
     if (ws.bufferedAmount > 65536) return ws.terminate()
     ws.send(JSON.stringify(view(g, me)))
   }
+  function scheduleWar(g) {
+    const x = g.extra
+    if (x.reveal) {
+      g.timer = setTimeout(() => {
+        settleWar(g)
+        advance(g)
+      }, 2400)
+      return
+    }
+    if (x.pickStart == null) {
+      x.pickStart = now()
+      x.firstRev = g.rev
+    }
+    g.deadline = x.pickStart + 15000
+    const bots = x.order.some((i) => g.players[i].bot && !x.picks[i])
+    const due = bots ? x.pickStart + 1150 : g.deadline
+    g.timer = setTimeout(
+      () => {
+        if (!rooms.has(g.id)) return
+        autoWar(g, now() < g.deadline)
+        advance(g)
+      },
+      Math.max(0, due - now()),
+    )
+  }
   function advance(g) {
     clearTimeout(g.timer)
     g.rev++
     g.deadline = null
-    if (g.phase === 'play') {
+    if (g.phase === 'play' && strategic(g)) scheduleWar(g)
+    else if (g.phase === 'play') {
       const reveal = g.extra?.pause
       const automatic = reveal || g.players[g.turn].bot
       const delay = automatic ? (g.battle ? 2200 : 1350) : TURN
@@ -144,6 +171,11 @@ export function attachGame(server, upgrade, now = Date.now) {
   }
   function timeout(g) {
     if (g.deadline == null || now() < g.deadline) return
+    if (strategic(g)) {
+      autoWar(g, false)
+      advance(g)
+      return
+    }
     const move =
       g.mode !== 'durak' ? bot(g) : g.turn === g.d ? 'take' : g.table.length ? 'pass' : bot(g)
     play(g, move)
@@ -157,6 +189,7 @@ export function attachGame(server, upgrade, now = Date.now) {
       id = randomUUID()
       rooms.set(id, {
         id,
+        warHand: [0, 3, 5].includes(value?.warHand) ? value.warHand : 3,
         mode: modes.includes(value?.mode) ? value.mode : 'durak',
         size: [36, 52, 102].includes(value?.size) ? value.size : 0,
         noTrump: value?.noTrump === true,
@@ -184,8 +217,14 @@ export function attachGame(server, upgrade, now = Date.now) {
       })
       advance(g)
     } else if (action && action !== 'join') {
-      if (rev !== g.rev) throw Error('Стіл змінився. Повторіть дію')
-      if (g.phase === 'play' && me === g.turn && action === 'move') play(g, value)
+      const picking = g.phase === 'play' && strategic(g) && action === 'move'
+      if (
+        rev !== g.rev &&
+        !(picking && Number.isInteger(rev) && rev >= g.extra.firstRev && rev < g.rev)
+      )
+        throw Error('Стіл змінився. Повторіть дію')
+      if (picking) chooseWar(g, me, value)
+      else if (g.phase === 'play' && me === g.turn && action === 'move') play(g, value)
       else if (me === 0 && g.phase !== 'play') {
         if (action === 'bot' && g.phase === 'lobby' && g.players.length < 8)
           g.players.push({ bot: true, name: 'Бот ' + g.players.length, hand: [] })
@@ -197,6 +236,13 @@ export function attachGame(server, upgrade, now = Date.now) {
         )
           g.players.splice(value, 1)
         else if (action === 'mode' && g.phase === 'lobby' && modes.includes(value)) g.mode = value
+        else if (
+          action === 'warHand' &&
+          g.phase === 'lobby' &&
+          g.mode === 'war' &&
+          [0, 3, 5].includes(value)
+        )
+          g.warHand = value
         else if (action === 'size' && [0, 36, 52, 102].includes(value)) g.size = value
         else if (action === 'transfer' || action === 'noTrump') g[action] = !g[action]
         else if (action === 'start' && g.players.length >= 2) start(g)
@@ -231,7 +277,8 @@ export function attachGame(server, upgrade, now = Date.now) {
     const { players, deck, extra, emptySince, cleanup, timer, deadline, ...state } = g
     return {
       ...state,
-      board: publicBoard(g),
+      board:
+        strategic(g) && extra ? { ...publicBoard(g), selected: extra.picks[me] } : publicBoard(g),
       remaining: deadline == null ? null : Math.max(0, deadline - now()),
       me,
       players: players.map(({ name, bot, hand, icon, draw }, i) => ({
@@ -240,11 +287,19 @@ export function attachGame(server, upgrade, now = Date.now) {
         icon,
         draw,
         count: hand.length,
-        hand: i === me && g.mode !== 'war' ? hand : undefined,
+        hand:
+          i !== me
+            ? undefined
+            : g.mode !== 'war'
+              ? hand
+              : strategic(g)
+                ? hand.slice(0, g.warHand - (extra?.reveal && extra.order.includes(me) ? 1 : 0))
+                : undefined,
       })),
       stock: deck?.length,
       bottom: g.noTrump ? undefined : deck?.[0],
-      moves: g.phase === 'play' && g.turn === me ? moves(g) : [],
+      moves:
+        g.phase !== 'play' ? [] : strategic(g) ? choices(g, me) : g.turn === me ? moves(g) : [],
     }
   }
 

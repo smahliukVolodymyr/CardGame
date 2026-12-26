@@ -128,7 +128,7 @@ const descriptions = en
   ? {
       war: [
         'Take all the cards or hold the most after 100 rounds.',
-        'The 52 cards are split equally. Leftovers go to the first winner. Each player flips their top card in turn. Aces are high, twos are low. Suits do not matter.',
+        'The 52 cards are split equally. Leftovers go to the first winner. In Classic, flip the top card in turn. In strategy mode everyone secretly chooses one of 3 or 5 cards within 15 seconds. Missing choices are filled at random. Cards turn over together, then hands refill from each player’s pile. Aces are high, twos are low. Suits do not matter.',
         'The highest card wins the pile. Tied leaders with cards flip again. If none can play, the pile carries over to the remaining players. The winner adds the shuffled pile to the bottom and starts the next round. Empty hands watch. A tie for first at the limit is a draw.',
       ],
       eights: [
@@ -150,7 +150,7 @@ const descriptions = en
   : {
       war: [
         'Зберіть усі карти або залиштеся з найбільшою кількістю після 100 раундів.',
-        '52 карти ділять порівну. Залишок дістанеться переможцю першого раунду. По черзі відкривайте верхню карту. Туз найстарший, двійка наймолодша. Масть не важлива.',
+        '52 карти ділять порівну. Залишок дістанеться переможцю першого раунду. У класичному режимі по черзі відкривайте верхню карту. У стратегічному всі одночасно й таємно вибирають одну з 3 або 5 карт. Через 15 секунд гра випадково вибере карту за тих, хто не встиг. Карти відкриваються разом. Рука поповнюється з власної колоди. Туз найстарший, двійка наймолодша. Масть не важлива.',
         'Найстарша карта забирає стіл. Якщо таких кілька, їхні власники, які мають карти, відкривають ще по одній. Якщо ніхто з них не може ходити, боротьбу продовжують решта. Переможець кладе перемішаний виграш під свою колоду й починає наступний раунд. Без карт можна спостерігати. За рівності лідерів після 100 раундів — нічия.',
       ],
       eights: [
@@ -188,7 +188,7 @@ function showRules(mode = g?.mode || draft.mode || 'durak') {
     mode === 'durak'
       ? originalRules
       : descriptions[mode].map((p) => '<p>' + p + '</p>').join('') +
-        `<p>${en ? 'After 30 seconds the game moves for you.' : 'Через 30 секунд гра зробить хід за вас.'}</p>`
+        `<p>${mode === 'war' ? (en ? 'Classic turns last 30 seconds.' : 'У класичному режимі на хід є 30 секунд.') : en ? 'After 30 seconds the game moves for you.' : 'Через 30 секунд гра зробить хід за вас.'}</p>`
   box.innerHTML = modeBar(mode, false, true) + detail
   box.scrollTop = 0
 }
@@ -209,7 +209,9 @@ function selectEight(c) {
 function variantBoard(seats, name) {
   const { mode, players, turn, me, board: x, moves } = g
   const n = players.length
-  const mine = turn === me && moves.length > 0
+  const simultaneous = mode === 'war' && g.warHand > 0
+  let heading
+  const mine = (simultaneous || turn === me) && moves.length > 0
   const text = (uk, eng) => (en ? eng : uk)
   const action = (move, title) =>
     `<button class=gold onclick="send('move','${move}')">${title}</button>`
@@ -235,6 +237,48 @@ function variantBoard(seats, name) {
     buttons = x.pause
       ? text('Перевіряємо пару…', 'Checking pair…')
       : text('Відкрийте дві однакові карти', 'Find two matching cards')
+  } else if (simultaneous) {
+    const waiting = x.ready.includes(me)
+    const contest = x.order.includes(me)
+    const first = x.top.length === 1 ? x.top[0] : null
+    heading = x.reveal
+      ? first === null
+        ? text('Однакові старші карти', 'Tied high cards')
+        : text('Забирає · ', 'Winner · ') + name(first)
+      : !contest
+        ? text('Спостерігаєте', 'Watching')
+        : waiting
+          ? text('Вибір зроблено', 'Card locked')
+          : text('Оберіть карту', 'Choose a card')
+    help =
+      text('Раунд ', 'Round ') +
+      x.round +
+      '/100 · ' +
+      (x.duel
+        ? text('Поєдинок', 'Duel')
+        : text('На столі ', 'Pile ') + (x.pot + (x.reveal ? 0 : x.ready.length)))
+    if (!x.reveal) help += ' · ' + text('Готові ', 'Ready ') + x.ready.length + '/' + x.order.length
+    middle = x.order
+      .map((i) => {
+        const chosen = x.ready.includes(i)
+        const face = x.shown.find((item) => item.seat === i)
+        const slot = face
+          ? card(face.card)
+          : `<span class="war-slot ${chosen ? 'back' : 'empty'}">${chosen ? '♠' : '…'}</span>`
+        return `<div class="showcard ${x.top.includes(i) ? 'highest' : ''}">${slot}<small>${name(i)}</small></div>`
+      })
+      .join('')
+    bottom = hand.map((c) => tile(c, moves.includes(c) && c)).join('')
+    buttons = x.reveal
+      ? text('Карти відкрито', 'Cards revealed')
+      : waiting
+        ? text('Ваша карта · ', 'Your card · ') + label(x.selected)
+        : mine
+          ? text(
+              'Виберіть одну карту. Суперники не бачать ваш вибір.',
+              'Choose one card. Your choice stays hidden.',
+            )
+          : text('Чекаємо на завершення поєдинку', 'Waiting for the duel to end')
   } else if (mode === 'war') {
     help =
       text('Раунд ', 'Round ') +
@@ -299,7 +343,7 @@ function variantBoard(seats, name) {
   }
   app.innerHTML = `<div class=players style="--cols:${n > 6 ? 4 : n};--mobile:${Math.min(4, n)}">${seats}</div>
  <div class=variant-title>${titles[mode]}</div>
- <h2>${g.endsAt ? '<span class=clock role=timer></span>' : ''}${mine ? t('Ваш хід') : t('Ходить') + ' ' + name(turn)}</h2>
+ <h2>${g.endsAt ? '<span class=clock role=timer></span>' : ''}${heading || (mine ? t('Ваш хід') : t('Ходить') + ' ' + name(turn))}</h2>
  <small class=matchup>${help}</small>
  <div class="arena ${mode}">${middle}</div>
  <div class="rack ${mode}">${bottom}</div>
@@ -315,6 +359,15 @@ function changeSetting(key, value) {
 }
 function options(state, n = 1, locked = false) {
   const bar = picker(state, locked)
+  if (state.mode === 'war') {
+    const hand = state.warHand ?? 3
+    return (
+      bar +
+      `<div class="modes war-settings">${[3, 5, 0].map((v) => `<button type=button aria-pressed="${hand === v}" ${locked ? 'disabled' : ''} onclick="changeSetting('warHand',${v})">${v ? (en ? v + ' cards' : v === 3 ? '3 карти' : '5 карт') : en ? 'Classic' : 'Класичний'}</button>`).join('')}</div>
+    <small>${hand ? (en ? 'Choose together · 15 seconds · Simultaneous reveal' : 'Вибір одночасно · 15 секунд · Спільне відкриття') : en ? 'Flip your top card in turn' : 'По черзі відкривайте верхню карту'}</small>`
+    )
+  }
+
   if (state.mode && state.mode !== 'durak') return bar
   const size = n > 6 && state.size === 36 ? 52 : state.size || 0
   const toggle = (key, label, on) =>
@@ -687,7 +740,7 @@ function render() {
   const seats = players
     .map(
       (p, i) =>
-        `<span data-seat="${i}" class="seat ${phase === 'play' && turn === i ? 'active' : ''}"><small>№${i + 1}</small> ${p.bot ? '🤖' : icons[p.icon]} <span class=nick>${name(i)}</span> ${lobby ? (i === 0 ? '♛' : host && p.bot ? `<button class=remove aria-label="${en ? 'Remove' : 'Видалити'} ${name(i)}" onclick="send('remove',${i})">×</button>` : '') : g.mode === 'memory' ? '<span>★ ' + g.board.scores[i] + '</span>' : '<span class=count>' + p.count + '</span>'}</span>`,
+        `<span data-seat="${i}" class="seat ${phase === 'play' && (g.mode === 'war' && g.warHand ? g.board.ready.includes(i) : turn === i) ? 'active' : ''}"><small>№${i + 1}</small> ${p.bot ? '🤖' : icons[p.icon]} <span class=nick>${name(i)}</span> ${lobby ? (i === 0 ? '♛' : host && p.bot ? `<button class=remove aria-label="${en ? 'Remove' : 'Видалити'} ${name(i)}" onclick="send('remove',${i})">×</button>` : '') : g.mode === 'memory' ? '<span>★ ' + g.board.scores[i] + '</span>' : '<span class=count>' + p.count + '</span>'}</span>`,
     )
     .join('')
   if (lobby) {

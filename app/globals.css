@@ -1210,3 +1210,41 @@ body:has(.welcome) #notice:empty {
     margin: 2px;
   }
 }
+.war-slot {
+  display: grid;
+  place-items: center;
+  font: 26px Georgia;
+  width: min(19cqw, 25cqh, 74px);
+  aspect-ratio: 5/7;
+  border-radius: 9px;
+}
+.war-slot.empty {
+  border: 1px dashed var(--line);
+  color: var(--sub);
+}
+.arena.war .showcard {
+  min-width: 0;
+}
+.arena.war .highest .card {
+  outline: 3px solid var(--accent);
+  box-shadow: 0 0 24px #ffba4655;
+}
+.arena.war .highest small {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arena.war .showcard .card {
+    animation: war-reveal 0.7s ease-out both;
+  }
+  @keyframes war-reveal {
+    0% {
+      transform: perspective(450px) rotateY(-90deg) scale(0.92);
+    }
+    70% {
+      transform: perspective(450px) rotateY(8deg) scale(1.06);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
