@@ -6,7 +6,7 @@
     "dev": "node server.mjs --dev",
     "build": "next build --webpack",
     "start": "node server.mjs",
-    "test": "node --test game.test.mjs server.test.mjs",
+    "test": "node --test game.test.mjs games.test.mjs server.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

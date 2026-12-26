@@ -124,3 +124,20 @@ test('30 seconds per decision, reconnect keeps time, auto lead, take and pass', 
   assert.equal(room.table.length, 0)
   assert.equal(room.rev, state.rev + 3)
 })
+test('guests see changes of game and cannot reveal hidden cards', async (t) => {
+  const { connect } = await fixture(t)
+  const a = await connect(),
+    b = await connect()
+  const { id } = await a.call('create')
+  const update = a.next()
+  const lobby = await b.call('join', id)
+  await update
+  assert.ok((await b.call('mode', id, lobby.rev, 'war')).error)
+  const push = b.next()
+  const selected = await a.call('mode', id, lobby.rev, 'memory')
+  assert.equal((await push).mode, 'memory')
+  const state = await a.call('start', id, selected.rev)
+  assert.ok(state.board.board.every((c) => c === 'back'))
+  assert.equal(state.extra, undefined)
+  assert.equal(state.players[1].hand, undefined)
+})

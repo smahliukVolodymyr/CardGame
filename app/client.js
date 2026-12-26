@@ -115,6 +115,198 @@ function choose(i) {
   document.querySelectorAll('.avatar').forEach((el, k) => el.classList.toggle('active', k === i))
 }
 let draft = JSON.parse(sessionStorage.preferences || '{}')
+const titles = en
+  ? { durak: 'Durak', war: 'War', eights: 'Crazy Eights', memory: 'Memory', president: 'President' }
+  : {
+      durak: 'Дурень',
+      war: 'П’яниця',
+      eights: 'Божевільні вісімки',
+      memory: 'Меморі',
+      president: 'Президент',
+    }
+const descriptions = en
+  ? {
+      war: [
+        'Take all the cards or hold the most after 100 rounds.',
+        'The 52 cards are split equally. Leftovers go to the first winner. Each player flips their top card in turn. Aces are high, twos are low. Suits do not matter.',
+        'The highest card wins the pile. Tied leaders with cards flip again. If none can play, the pile carries over to the remaining players. The winner adds the shuffled pile to the bottom and starts the next round. Empty hands watch. A tie for first at the limit is a draw.',
+      ],
+      eights: [
+        'Be the first to play all five cards.',
+        'Match the suit or rank on the table. Play an eight on any card and choose the next suit. There are no other special cards.',
+        'If you cannot play, draw one and end your turn. When the deck runs out, the discard pile is shuffled except for the top card. If everyone is stuck, the smallest hand wins.',
+      ],
+      memory: [
+        'Find the most pairs among 24 cards.',
+        'Turn over two cards. If they match exactly, collect a point and go again. Otherwise both cards turn back over and the next player goes.',
+        'Once all 12 pairs have been found, the highest score wins. Equal top scores mean a draw.',
+      ],
+      president: [
+        'Be the first to empty your hand.',
+        'All 52 cards are dealt. Lead with one card, a pair, three or four of the same rank. Beat it with the same number of higher cards or pass. From low to high: 3–10, J, Q, K, A, 2. Suits do not matter.',
+        'Passing lasts until the table clears. When everyone else passes, the last player to play leads again. No exchanges or special roles.',
+      ],
+    }
+  : {
+      war: [
+        'Зберіть усі карти або залиштеся з найбільшою кількістю після 100 раундів.',
+        '52 карти ділять порівну. Залишок дістанеться переможцю першого раунду. По черзі відкривайте верхню карту. Туз найстарший, двійка наймолодша. Масть не важлива.',
+        'Найстарша карта забирає стіл. Якщо таких кілька, їхні власники, які мають карти, відкривають ще по одній. Якщо ніхто з них не може ходити, боротьбу продовжують решта. Переможець кладе перемішаний виграш під свою колоду й починає наступний раунд. Без карт можна спостерігати. За рівності лідерів після 100 раундів — нічия.',
+      ],
+      eights: [
+        'Першим позбудьтеся всіх п’яти карт.',
+        'Кладіть карту тієї самої масті або того самого рангу, що й на столі. Вісімку можна покласти завжди й вибрати наступну масть. Інших особливих карт немає.',
+        'Якщо ходу немає, візьміть одну карту й передайте хід. Коли колода спорожніє, скинуті карти перемішуються, крім верхньої. Якщо всі застрягли, виграє той, у кого найменше карт.',
+      ],
+      memory: [
+        'Знайдіть найбільше пар серед 24 карт.',
+        'Відкрийте дві карти. Якщо вони однакові за мастю й рангом, отримайте бал і ходіть ще раз. Якщо різні, карти знову закриються, а хід перейде далі.',
+        'Після 12 знайдених пар перемагає гравець із найбільшою кількістю балів. За рівності лідерів — нічия.',
+      ],
+      president: [
+        'Першим позбудьтеся всіх карт.',
+        'Роздаються всі 52 карти. Почніть з однієї карти, пари, трійки або четвірки одного рангу. Наступний гравець кладе стільки ж карт вищого рангу або пасує. Від молодшої до старшої — 3–10, J, Q, K, A, 2. Масть не важлива.',
+        'Пас діє до очищення столу. Коли всі інші спасували, останній, хто поклав карти, починає новий раунд. Без обміну картами й особливих ролей.',
+      ],
+    }
+function modeBar(selected, locked = false, rules = false) {
+  return (
+    '<div class="modes">' +
+    Object.entries(titles)
+      .map(
+        ([key, title]) =>
+          `<button type=button aria-pressed="${key === selected}" ${locked ? 'disabled' : ''} onclick="${rules ? "showRules('" + key + "')" : "changeSetting('mode','" + key + "')"}">${title}</button>`,
+      )
+      .join('') +
+    '</div>'
+  )
+}
+const originalRules = document.querySelector('dialog .rules').innerHTML
+function showRules(mode = g?.mode || draft.mode || 'durak') {
+  const box = document.querySelector('dialog .rules')
+  const detail =
+    mode === 'durak'
+      ? originalRules
+      : descriptions[mode].map((p) => '<p>' + p + '</p>').join('') +
+        `<p>${en ? 'After 30 seconds the game moves for you.' : 'Через 30 секунд гра зробить хід за вас.'}</p>`
+  box.innerHTML = modeBar(mode, false, true) + detail
+  box.scrollTop = 0
+}
+function picker(state, locked) {
+  const mode = state.mode || 'durak'
+  return (
+    modeBar(mode, locked) +
+    (mode === 'durak'
+      ? ''
+      : `<p class=goal>${descriptions[mode][0]}</p><button type=button class=learn onclick="showRules('${mode}');document.querySelector('dialog').showModal()">${t('Правила')} · ${titles[mode]}</button>`)
+  )
+}
+let eight
+function selectEight(c) {
+  eight = c
+  render()
+}
+function variantBoard(seats, name) {
+  const { mode, players, turn, me, board: x, moves } = g
+  const n = players.length
+  const mine = turn === me && moves.length > 0
+  const text = (uk, eng) => (en ? eng : uk)
+  const action = (move, title) =>
+    `<button class=gold onclick="send('move','${move}')">${title}</button>`
+  const hand = players[me].hand || []
+  const tile = (c, move, click) =>
+    `<button class="tile" ${mode === 'president' && move ? `data-amount="×${move.split(':')[1]}"` : ''} ${mine && move ? `onclick="${click || "send('move','" + move + "')"}"` : 'disabled'}>${card(c)}</button>`
+  let middle = '',
+    buttons = '',
+    help = '',
+    bottom = ''
+  if (mode === 'memory') {
+    help = text('Знайдено пар', 'Pairs found') + ' · ' + x.scores.reduce((a, b) => a + b, 0) + '/12'
+    middle =
+      '<div class=memory>' +
+      x.board
+        .map((c, i) =>
+          c === null
+            ? '<span></span>'
+            : `<button class="${c === 'back' ? 'back' : 'revealed'}" aria-label="${text('Карта', 'Card')} ${i + 1}" ${moves.includes(String(i)) ? `onclick="send('move','${i}')"` : 'disabled'}>${c === 'back' ? i + 1 : card(c)}</button>`,
+        )
+        .join('') +
+      '</div>'
+    buttons = x.pause
+      ? text('Перевіряємо пару…', 'Checking pair…')
+      : text('Відкрийте дві однакові карти', 'Find two matching cards')
+  } else if (mode === 'war') {
+    help =
+      text('Раунд ', 'Round ') +
+      x.round +
+      '/100 · ' +
+      (x.last != null
+        ? text('Забирає ', 'Pile goes to ') + name(x.last)
+        : text('На столі ', 'Pile ') + x.pot)
+    middle =
+      x.shown
+        .map(
+          ({ seat, card: c }) => `<div class=showcard>${card(c)}<small>${name(seat)}</small></div>`,
+        )
+        .join('') || '<div class="back pile">♠</div>'
+    buttons = mine
+      ? action('flip', text('Відкрити карту', 'Flip card'))
+      : text('Старша карта забирає стіл', 'Highest card takes the pile')
+  } else if (mode === 'eights') {
+    help = text('Масть', 'Suit') + ' ' + x.suit + ' · ' + t('Колода') + ' ' + x.stock
+    middle = card(x.top)
+    bottom = hand
+      .map((c) =>
+        parseInt(c) === 8
+          ? tile(c, true, "selectEight('" + c + "')")
+          : tile(c, moves.includes(c) && c),
+      )
+      .join('')
+    if (eight && mine)
+      buttons =
+        text('Масть', 'Suit') + ' ' + [...'♠♥♦♣'].map((s) => action(eight + ':' + s, s)).join('')
+    else if (moves.includes('draw'))
+      buttons = action('draw', x.canDraw ? text('Взяти карту', 'Draw one') : t('Пас'))
+    else
+      buttons = text('Збіг масті або рангу · 8 змінює масть', 'Match suit or rank · 8 changes suit')
+  } else {
+    help = x.cards.length
+      ? text('Карт для відповіді', 'Cards to beat') + ' · ' + x.cards.length
+      : text('Новий раунд · двійка найстарша', 'New round · twos high')
+    middle =
+      x.cards.map((c) => card(c)).join('') ||
+      '<small>' + text('Викладіть карти одного рангу', 'Lead with cards of one rank') + '</small>'
+    const ranks = [...new Set(hand.map((c) => parseInt(c)))].sort(
+      (a, b) => (a === 2 ? 15 : a) - (b === 2 ? 15 : b),
+    )
+    bottom = ranks
+      .map((r) => {
+        const group = hand.filter((c) => parseInt(c) === r)
+        const opts = moves.filter((m) => m.startsWith(r + ':'))
+        return (
+          '<div class=group>' +
+          group.map((c, i) => tile(c, opts.length === 1 ? opts[0] : opts[i])).join('') +
+          '</div>'
+        )
+      })
+      .join('')
+    buttons = moves.includes('pass')
+      ? action('pass', t('Пас'))
+      : text(
+          '×1 — одна карта, ×2 — пара, ×3 — трійка, ×4 — четвірка',
+          '×1 single · ×2 pair · ×3 triple · ×4 four of a kind',
+        )
+  }
+  app.innerHTML = `<div class=players style="--cols:${n > 6 ? 4 : n};--mobile:${Math.min(4, n)}">${seats}</div>
+ <div class=variant-title>${titles[mode]}</div>
+ <h2>${g.endsAt ? '<span class=clock role=timer></span>' : ''}${mine ? t('Ваш хід') : t('Ходить') + ' ' + name(turn)}</h2>
+ <small class=matchup>${help}</small>
+ <div class="arena ${mode}">${middle}</div>
+ <div class="rack ${mode}">${bottom}</div>
+ <footer>${buttons}</footer>`
+  countdown()
+}
+
 function changeSetting(key, value) {
   if (joined) return send(key, value)
   draft[key] = value
@@ -122,15 +314,20 @@ function changeSetting(key, value) {
   document.querySelector('#settings').innerHTML = options(draft)
 }
 function options(state, n = 1, locked = false) {
+  const bar = picker(state, locked)
+  if (state.mode && state.mode !== 'durak') return bar
   const size = n > 6 && state.size === 36 ? 52 : state.size || 0
   const toggle = (key, label, on) =>
     `<button type=button class=toggle role=switch aria-checked="${!!on}" ${locked ? 'disabled' : ''} onclick="changeSetting('${key}',${!state[key]})">${label}<span></span></button>`
-  return `<div>${t('Колода')}</div><div class=choices role=group aria-label="${t('Колода')}">
+  return (
+    bar +
+    `<div>${t('Колода')}</div><div class=choices role=group aria-label="${t('Колода')}">
  ${[0, 36, 52, 102].map((v) => `<button type=button aria-pressed="${size === v}" ${locked || (v === 36 && n > 6) ? 'disabled' : ''} onclick="changeSetting('size',${v})">${v || t('Авто')}</button>`).join('')}</div>
  <small>${size === 102 ? t('4 тузи · 2 джокери') : size ? size + ' ' + t('карт') : en ? '36 cards for 2–4 players, 52 for 5–8' : '36 карт для 2–4 гравців, 52 для 5–8'}</small>
  ${toggle('noTrump', en ? 'Play with trumps' : 'Грати з козирем', !state.noTrump)}
  ${toggle('transfer', en ? 'Allow transfers' : 'Дозволити переведення', state.transfer)}
  <small>${en ? 'Throw-ins are always allowed in turn.' : 'Підкидати можна завжди у свою чергу.'}</small>`
+  )
 }
 
 function saveForm() {
@@ -140,8 +337,8 @@ function saveForm() {
   }
 }
 function welcome() {
-  app.innerHTML = `<section class="panel welcome"><div class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
- <h1>${id ? t('Вас запросили') : t('Гра в дурня')}</h1><p>${t('2–8 гравців · З друзями або ботами')}</p>
+  app.innerHTML = `<section class="panel welcome"><div hidden class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
+ <h1>${id ? t('Вас запросили') : en ? 'Choose a game' : 'Оберіть гру'}</h1><p>${t('2–8 гравців · З друзями або ботами')}</p>
  <p>${t('Оберіть іконку')}</p><div class=avatars>${icons.map((v, i) => `<button class="avatar ${icon === i ? 'active' : ''}" onclick="choose(${i})">${v}</button>`).join('')}</div><form><input maxlength=18 placeholder="${t('Ваше ім’я')}" aria-label="${t('Ваше ім’я')}">
  ${id ? '' : '<div id=settings>' + options(draft) + '</div>'}
  <button class=gold>${id ? t('Приєднатися') : t('Створити кімнату')}</button></form>
@@ -394,6 +591,12 @@ function countdown() {
 }
 setInterval(countdown, 250)
 async function update(data) {
+  if (data.mode !== 'durak') {
+    eight = null
+    g = data
+    render()
+    return
+  }
   const prev = g
   if (drag) resetDrag()
   const show =
@@ -467,6 +670,7 @@ async function update(data) {
 }
 
 function render() {
+  document.body.classList.toggle('variant', g.phase === 'play' && g.mode !== 'durak')
   document.body.classList.toggle('playing', g.phase === 'play')
   const { me, players, turn, phase, moves } = g,
     n = players.length,
@@ -483,7 +687,7 @@ function render() {
   const seats = players
     .map(
       (p, i) =>
-        `<span data-seat="${i}" class="seat ${phase === 'play' && turn === i ? 'active' : ''}"><small>№${i + 1}</small> ${p.bot ? '🤖' : icons[p.icon]} <span class=nick>${name(i)}</span> ${lobby ? (i === 0 ? '♛' : host && p.bot ? `<button class=remove aria-label="${en ? 'Remove' : 'Видалити'} ${name(i)}" onclick="send('remove',${i})">×</button>` : '') : '<span class=count>' + p.count + '</span>'}</span>`,
+        `<span data-seat="${i}" class="seat ${phase === 'play' && turn === i ? 'active' : ''}"><small>№${i + 1}</small> ${p.bot ? '🤖' : icons[p.icon]} <span class=nick>${name(i)}</span> ${lobby ? (i === 0 ? '♛' : host && p.bot ? `<button class=remove aria-label="${en ? 'Remove' : 'Видалити'} ${name(i)}" onclick="send('remove',${i})">×</button>` : '') : g.mode === 'memory' ? '<span>★ ' + g.board.scores[i] + '</span>' : '<span class=count>' + p.count + '</span>'}</span>`,
     )
     .join('')
   if (lobby) {
@@ -493,9 +697,10 @@ function render() {
     return
   }
   if (phase === 'end') {
-    app.innerHTML = `<h1>${g.result === 'Нічия' ? t('Нічия') : t('Програв') + ' ' + esc(g.result.slice(8))}</h1>${seats}<p>${host ? `<button onclick="send('reset')">${t('До кімнати')}</button><button class=gold onclick="send('start')">${t('Реванш')}</button>` : t('Очікуємо на реванш')}</p>`
+    app.innerHTML = `<h1>${g.mode !== 'durak' ? (g.winner == null ? t('Нічия') : (en ? 'Winner · ' : 'Перемога · ') + name(g.winner)) : g.result === 'Нічия' ? t('Нічия') : t('Програв') + ' ' + esc(g.result.slice(8))}</h1>${seats}<p>${host ? `<button onclick="send('reset')">${t('До кімнати')}</button><button class=gold onclick="send('start')">${t('Реванш')}</button>` : t('Очікуємо на реванш')}</p>`
     return
   }
+  if (g.mode !== 'durak') return variantBoard(seats, name)
   const hand = players[me].hand.sort(
     (a, b) => a.at(-1).localeCompare(b.at(-1)) || parseInt(a) - parseInt(b),
   )
@@ -517,7 +722,7 @@ function render() {
  }</footer>`
   countdown()
 }
-Object.assign(window, { send, choose, changeSetting, saveForm, invite })
+Object.assign(window, { showRules, selectEight, send, choose, changeSetting, saveForm, invite })
 welcome()
 if (id && localStorage['room' + id]) send('join')
 

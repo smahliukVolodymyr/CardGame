@@ -23,7 +23,14 @@ export default function Page() {
           <strong>♠ {en ? 'KOZYR' : 'КОЗИР'}</strong>
         </a>
         <nav>
-          <button onClick={() => rules.current.showModal()}>{en ? 'Rules' : 'Правила'}</button>
+          <button
+            onClick={() => {
+              window.showRules?.()
+              rules.current.showModal()
+            }}
+          >
+            {en ? 'Rules' : 'Правила'}
+          </button>
           <button onClick={() => privacy.current.showModal()}>
             {en ? 'Privacy' : 'Приватність'}
           </button>
