@@ -1291,3 +1291,43 @@ body:has(.welcome) #notice:empty {
     font-size: 12px;
   }
 }
+.intro {
+  margin-top: min(10dvh, 90px);
+  padding: 36px 24px;
+  line-height: 1.55;
+}
+.deal {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 25px;
+}
+.deal span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 68px;
+  background: #fff9eb;
+  color: #123c36;
+  font-size: 31px;
+  border-radius: 7px;
+  box-shadow: 0 3px 8px #0004;
+}
+.deal span:first-child {
+  transform: translate(6px, 7px) rotate(-15deg);
+}
+.deal span:nth-child(2) {
+  color: #bd3744;
+}
+.deal span:last-child {
+  transform: translate(-6px, 7px) rotate(15deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deal span:nth-child(2) {
+    animation: lift 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes lift {
+  to {
+    transform: translateY(-9px);
+  }
+}

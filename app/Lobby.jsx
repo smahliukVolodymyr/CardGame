@@ -6,8 +6,14 @@ export function Welcome({ locale, send, draft, change, openRules, initial }) {
   const [icon, choose] = useState(initial.icon)
   return (
     <section className="panel welcome">
-      <h1>{initial.invite ? t('Вас запросили') : en ? 'Choose a game' : 'Оберіть гру'}</h1>
-      <p>{t('2–8 гравців · З друзями або ботами')}</p>
+      <h1>
+        {initial.invite ? t('Вас запросили') : en ? 'Online card games' : 'Карткові ігри онлайн'}
+      </h1>
+      <p>
+        {en
+          ? 'Choose a game for 2–8 players. Invite friends or add bots.'
+          : 'Оберіть гру для 2–8 гравців. Запросіть друзів або додайте ботів.'}
+      </p>
       <p>{t('Оберіть іконку')}</p>
       <div className="avatars">
         {icons.map((v, i) => (

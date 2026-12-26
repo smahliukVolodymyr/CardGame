@@ -18,7 +18,7 @@ function Modal({ dialog, title, children }) {
     </dialog>
   )
 }
-export default function Game() {
+export default function Game({ children }) {
   const app = useRef(null),
     notice = useRef(null),
     rules = useRef(null),
@@ -35,7 +35,7 @@ export default function Game() {
       if (cancelled) return
       const locale = catalog(localStorage.lang === 'en')
       document.documentElement.lang = locale.en ? 'en' : 'uk'
-      document.title = locale.en ? 'Kozyr · Card games' : 'Козир · Карткові ігри'
+      if (locale.en) document.title = 'Kozyr — Play card games online with friends'
       const bright = localStorage.theme === 'light'
       document.documentElement.classList.toggle('light', bright)
       setLight(bright)
@@ -117,7 +117,7 @@ export default function Game() {
       {room?.phase !== 'play' && (
         <main>
           {!initial ? (
-            '…'
+            children
           ) : room?.phase === 'closed' ? (
             <a href="/">{en ? 'New game' : 'Нова гра'}</a>
           ) : room ? (
