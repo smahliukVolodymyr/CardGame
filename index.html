@@ -117,6 +117,18 @@ body.playing{height:100dvh;min-height:0;display:flex;flex-direction:column;overf
 .playing .seat .nick{flex:0 1 auto}
 @media(max-width:380px){.players .seat{font-size:11px}.count:before{width:6px;height:10px}}
 @media(max-height:480px){.players .seat{min-height:22px;font-size:12px}.players small{display:none}.playing main{grid-template-columns:minmax(0,1fr) 155px}}
+body:has(.welcome){--space:clamp(2px,calc(5dvh - 27px),12px)}
+body:has(.welcome) header{padding-block:var(--space)}
+body:has(.welcome) #notice:empty{min-height:var(--space)}
+.welcome{margin-bottom:var(--space);padding-block:calc(var(--space) + 3px)}
+.welcome h1{font-size:clamp(24px,4.8dvh,40px);margin:var(--space) 0}
+.welcome p{margin:var(--space) 0;font-size:clamp(14px,2.3dvh,16px)}
+.welcome #settings,.welcome .choices{margin-block:var(--space)}
+.welcome .avatars{margin-bottom:var(--space)}
+.welcome button.toggle{padding-block:clamp(6px,1.1dvh,10px);margin-block:2px}
+.welcome form input,.welcome form .gold,.welcome .choices button{padding-block:clamp(8px,1.45dvh,12px);margin-block:2px}
+@media(max-height:880px){.welcome .fan{display:none}}
+@media(max-height:600px){.welcome .avatar{min-height:40px}}
 </style>
 <header><a href="/"><strong>♠ КОЗИР</strong></a><small>Дурень онлайн</small></header>
 <div id="notice" role=status></div><dialog></dialog><main id="app"></main>
@@ -194,7 +206,7 @@ function saveForm(){
  }
 }
 function welcome(){
- app.innerHTML=`<section class=panel><div class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
+ app.innerHTML=`<section class="panel welcome"><div class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
  <h1>${id?t('Вас запросили'):t('Гра в дурня')}</h1><p>${t("2–8 гравців · З друзями або ботами")}</p>
  <p>${t("Оберіть іконку")}</p><div class=avatars>${icons.map((v,i)=>`<button class="avatar ${icon===i?"active":""}" onclick="choose(${i})">${v}</button>`).join("")}</div><form><input maxlength=18 placeholder="${t("Ваше ім’я")}" aria-label="${t("Ваше ім’я")}">
  ${id?'':'<div id=settings>'+options(draft)+'</div>'}
