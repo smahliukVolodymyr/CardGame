@@ -1,0 +1,193 @@
+import { WebSocketServer, WebSocket } from 'ws'
+import { randomUUID } from 'node:crypto'
+import { start, play, moves, bot } from './game.mjs'
+export const IDLE = 30 * 60 * 1000
+export function attachGame(server, upgrade, now = Date.now) {
+  const rooms = new Map(),
+    buckets = new Map()
+  const address = (req) =>
+    process.env.RENDER && req.headers['x-forwarded-for']
+      ? String(req.headers['x-forwarded-for']).split(',').at(-1).trim()
+      : req.socket.remoteAddress
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 })
+  function allowed(key, max, period) {
+    const time = now()
+    if (!buckets.has(key) || time >= buckets.get(key).until)
+      buckets.set(key, { until: time + period, count: 0 })
+    return ++buckets.get(key).count <= max
+  }
+  function expire() {
+    for (const [id, g] of rooms)
+      if (now() - g.seen >= IDLE) {
+        rooms.delete(id)
+        clearTimeout(g.timer)
+        for (const ws of wss.clients) if (ws.room === g) ws.close(4004, 'expired')
+      }
+    for (const [key, b] of buckets) if (now() >= b.until) buckets.delete(key)
+  }
+  const tick = setInterval(() => {
+    expire()
+    for (const ws of wss.clients) {
+      if (!ws.alive) {
+        ws.terminate()
+        continue
+      }
+      ws.alive = false
+      ws.ping()
+    }
+  }, 30000)
+  tick.unref()
+  server.on('close', () => {
+    clearInterval(tick)
+    for (const g of rooms.values()) clearTimeout(g.timer)
+    wss.close()
+  })
+  server.on('upgrade', (req, socket, head) => {
+    if (req.url !== '/game') {
+      if (upgrade && req.url?.startsWith('/_next/')) return upgrade(req, socket, head)
+      return socket.destroy()
+    }
+    const origin = req.headers.origin
+    if (!['https://', 'http://'].some((proto) => origin === proto + req.headers.host))
+      return socket.destroy()
+    const ip = address(req)
+    if (!allowed('connect:' + ip, 60, 60000) || wss.clients.size >= 600) return socket.destroy()
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      ws.alive = true
+      ws.on('error', () => ws.terminate())
+      ws.on('pong', () => (ws.alive = true))
+      const connection = randomUUID()
+      ws.on('message', (raw) => {
+        if (!allowed(connection, 25, 5000)) return ws.close(4008, 'rate')
+        try {
+          const input = JSON.parse(raw.toString())
+          if (
+            !input?.action ||
+            typeof input.action !== 'string' ||
+            (input.action === 'move' && typeof input.value !== 'string')
+          )
+            throw Error('Дія недоступна')
+          if (input.action === 'create' && !allowed('create:' + ip, 10, 60000))
+            throw Error('Забагато запитів')
+          if (
+            ws.room &&
+            (ws.room.id !== input.id || ws.key !== input.key || input.action === 'create')
+          )
+            throw Error('Дія недоступна')
+          const { g, me } = request(input)
+          if (!ws.room || input.action === 'join') publish(ws, g, me)
+          ws.room = g
+          ws.key = input.key
+        } catch (e) {
+          ws.send(
+            JSON.stringify({
+              error:
+                !(e instanceof Error) || e instanceof SyntaxError || e instanceof TypeError
+                  ? 'Дія недоступна'
+                  : e.message,
+            }),
+          )
+        }
+      })
+    })
+  })
+  function publish(ws, g, me) {
+    if (ws.readyState !== WebSocket.OPEN) return
+    if (ws.bufferedAmount > 65536) return ws.terminate()
+    ws.send(JSON.stringify(view(g, me)))
+  }
+  function advance(g) {
+    g.rev++
+    for (const ws of wss.clients)
+      if (ws.room === g) {
+        const me = g.players.findIndex((p) => p.key === ws.key)
+        if (me >= 0) publish(ws, g, me)
+      }
+    if (g.phase === 'play' && g.players[g.turn].bot)
+      g.timer = setTimeout(
+        () => {
+          play(g, bot(g))
+          advance(g)
+        },
+        g.battle ? 2200 : 1350,
+      )
+  }
+  function request({ id, key, name, icon, action, value, rev }) {
+    if (typeof key !== 'string' || !/^[-a-f0-9]{36}$/.test(key)) throw Error('Оновіть сторінку')
+    if (action === 'create') {
+      expire()
+      if (rooms.size >= 50) throw Error('Усі 50 кімнат зайняті')
+      id = randomUUID()
+      rooms.set(id, {
+        id,
+        size: [36, 52, 102].includes(value?.size) ? value.size : 0,
+        noTrump: value?.noTrump === true,
+        transfer: value?.transfer === true,
+        players: [],
+        phase: 'lobby',
+        rev: 0,
+        seen: now(),
+      })
+      action = 'join'
+    }
+    const g = rooms.get(id)
+    if (!g) throw Error('Кімната вже закрита')
+    let me = g.players.findIndex((p) => p.key === key)
+    if (me < 0) {
+      if (action !== 'join' || g.phase !== 'lobby' || g.players.length >= 8)
+        throw Error('Гра вже почалася або вільних місць немає')
+      me = g.players.length
+      g.players.push({
+        key,
+        icon: Number.isInteger(icon) && icon >= 0 && icon < 8 ? icon : me,
+        name: String(name || 'Гравець ' + (me + 1)).slice(0, 18),
+        hand: [],
+      })
+      advance(g)
+    } else if (action && action !== 'join') {
+      if (rev !== g.rev) throw Error('Стіл змінився. Повторіть дію')
+      if (g.phase === 'play' && me === g.turn && action === 'move') play(g, value)
+      else if (me === 0 && g.phase !== 'play') {
+        if (action === 'bot' && g.phase === 'lobby' && g.players.length < 8)
+          g.players.push({ bot: true, name: 'Бот ' + g.players.length, hand: [] })
+        else if (
+          action === 'remove' &&
+          g.phase === 'lobby' &&
+          Number.isInteger(value) &&
+          g.players[value]?.bot
+        )
+          g.players.splice(value, 1)
+        else if (action === 'size' && [0, 36, 52, 102].includes(value)) g.size = value
+        else if (action === 'transfer' || action === 'noTrump') g[action] = !g[action]
+        else if (action === 'start' && g.players.length >= 2) start(g)
+        else if (action === 'reset' && g.phase === 'end') {
+          g.phase = 'lobby'
+          g.players.forEach((p) => (p.hand = []))
+        } else throw Error('Дія недоступна')
+      } else throw Error('Дія недоступна')
+      advance(g)
+    }
+    g.seen = now()
+    return { g, me }
+  }
+  function view(g, me) {
+    const { players, deck, seen, timer, ...state } = g
+    return {
+      ...state,
+      me,
+      players: players.map(({ name, bot, hand, icon, draw }, i) => ({
+        name,
+        bot,
+        icon,
+        draw,
+        count: hand.length,
+        hand: i === me ? hand : undefined,
+      })),
+      stock: deck?.length,
+      bottom: g.noTrump ? undefined : deck?.[0],
+      moves: g.phase === 'play' && g.turn === me ? moves(g) : [],
+    }
+  }
+
+  return { expire, rooms, wss, allowHttp: (req) => allowed('http:' + address(req), 240, 60000) }
+}

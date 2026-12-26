@@ -3,5 +3,5 @@ services:
     name: cardgame
     runtime: node
     plan: free
-    buildCommand: node --test
-    startCommand: node server.mjs
+    buildCommand: npm ci --include=dev && npm test && npm run build
+    startCommand: npm start

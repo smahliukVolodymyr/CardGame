@@ -1,0 +1,410 @@
+const en = localStorage.lang === 'en'
+const words = {
+  'Забагато запитів': 'Too many requests',
+  'Усі 50 кімнат зайняті': 'All 50 rooms are occupied',
+  'Без козирів': 'No trumps',
+  'З козирем': 'With trump',
+  Правила: 'Rules',
+  'Вас запросили': 'You’re invited',
+  'Гра в дурня': 'Durak',
+  '2–8 гравців · З друзями або ботами': '2–8 players · Friends or bots',
+  'Оберіть іконку': 'Choose an avatar',
+  'Ваше ім’я': 'Your name',
+  Приєднатися: 'Join game',
+  'Створити кімнату': 'Create room',
+  'Без реєстрації · Вхід за посиланням': 'No sign-up · Join by link',
+  Колода: 'Deck',
+  Режим: 'Mode',
+  Авто: 'Auto',
+  Підкидний: 'Throw-in',
+  Перевідний: 'Transfer',
+  КІМНАТА: 'ROOM',
+  'Хто за столом?': 'Players',
+  'Копіювати посилання': 'Copy invite link',
+  '+ Бот': '+ Bot',
+  'Від двійки': 'Two',
+  'Від шістки': 'Six',
+  'до туза · По 6 карт на руки': 'to ace · 6 cards each',
+  'Почати гру': 'Start game',
+  'Чекаємо на початок гри': 'Waiting for the host',
+  'До кімнати': 'Lobby',
+  Реванш: 'Rematch',
+  'Очікуємо на реванш': 'Waiting for a rematch',
+  Козир: 'Trump',
+  Відбій: 'Discard',
+  'Автодобір до 6 після раунду': 'Refill to 6 after each round',
+  'Останній добір': 'Last draw',
+  Ходить: 'Turn',
+  'Відбийте останню карту': 'Beat the last card',
+  'Підкиньте або пасуйте': 'Throw in or pass',
+  'Ваш хід': 'Your turn',
+  забирає: 'taking cards',
+  'Перший хід раунду': 'Opening attack',
+  'Карт немає': 'No cards left',
+  Пас: 'Pass',
+  Забрати: 'Take',
+  Перевести: 'Transfer',
+  Ви: 'You',
+  карт: 'cards',
+  Подвійна: 'Double',
+  '4 тузи · 2 джокери': '4 aces · 2 jokers',
+  'Посилання скопійовано': 'Link copied',
+  Посилання: 'Invite link',
+  'Відновлюємо зв’язок…': 'Reconnecting…',
+  'Не вдалося підключитися. Спробуйте ще раз.': 'Connection failed. Try again.',
+  'Кімната вже закрита': 'Room closed',
+  'Гра вже почалася або вільних місць немає': 'Already playing or room full',
+  'Стіл змінився. Повторіть дію': 'Game updated. Try again',
+  'Дія недоступна': 'Action unavailable',
+  'Оновіть сторінку': 'Refresh the page',
+  'Недоступний хід': 'Invalid move',
+  Нічия: 'Draw',
+  Програв: 'Lost',
+  Тема: 'Theme',
+  Бот: 'Bot',
+  Гравець: 'Player',
+}
+const t = (s) => (en ? words[s] || s : s)
+document.documentElement.lang = en ? 'en' : 'uk'
+document.title = en ? 'Kozyr • Durak online' : 'Козир • Дурень онлайн'
+document.querySelector('dialog').innerHTML =
+  `<div class=row><h2>${t('Правила')}</h2><button onclick="this.closest('dialog').close()">✕</button></div><div class="rules" tabindex="0">` +
+  (en
+    ? `<p>Be the first to empty your hand once the deck runs out. The last player holding cards loses.</p>
+<p>The lowest trump starts. Beat each attack with a higher card of the same suit or a trump. Only a higher trump beats a trump.</p>
+<p>Throw in matching ranks, starting with the attacker and moving clockwise past the defender. Passing lasts for the round. You can still throw in after Take. Limit of six attacks or the defender’s starting hand, whichever is smaller.</p>
+<p>With transfers enabled, before covering any card you can pass the attack on with the same rank if the next player has enough cards.</p>
+<p>Refill to six, defender last. After taking, skip the defender. Otherwise they lead.</p>
+<p>Double deck · Two copies of 2–K, four aces and two jokers. The joker matching the trump colour is highest. Any trump beats the other joker, which beats all non-trumps. Without trumps both jokers are unbeatable and the first player is picked randomly. Joker attacks cannot be transferred. Three identical positions after the stock runs out result in a draw.</p>`
+    : `<p>Коли колода спорожніє, позбудьтеся всіх карт. Програє той, хто останнім залишиться з картами.</p>
+<p>Починає найменший козир. Бийте старшою картою тієї самої масті або козирем. Козир б’є лише старший козир.</p>
+<p>Підкидайте ранги зі столу, починаючи з нападника за годинниковою стрілкою повз захисника. Пас діє до кінця раунду. Після «Забрати» ще можна підкидати. Ліміт — до шести атак і не більше, ніж було карт у захисника.</p>
+<p>З увімкненим переведенням до першого покриття можна перевести атакою того самого рангу, якщо наступному гравцю вистачає карт.</p>
+<p>Добір до шести, захисник останній. Якщо він забрав, його пропускають. Якщо відбився, він ходить.</p>
+<p>Подвійна колода · По дві копії від двійки до короля, чотири тузи й два джокери. Джокер кольору козиря найсильніший. Другого б’є будь-який козир, а він б’є всі некозирні карти. Без козирів обидва джокери непереможні, перший гравець випадковий. Джокера не переводять. Три однакові позиції після вичерпання колоди дають нічию.</p>`) +
+  '</div>'
+
+const app = document.querySelector('main'),
+  notice = document.querySelector('#notice')
+let id = location.hash.slice(1),
+  g,
+  busy = false,
+  joined = false
+const bytes = crypto.getRandomValues(new Uint8Array(18))
+const key = (localStorage.seatKey ||= Array.from(bytes, (b) =>
+  b.toString(16).padStart(2, '0'),
+).join(''))
+const esc = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const label = (c) =>
+  parseInt(c) === 15
+    ? 'Jk' + c.at(-1)
+    : ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[parseInt(c)] || parseInt(c)) + c.at(-1)
+function card(c, hand = false) {
+  const tag = hand ? 'button' : 'span'
+  return `<${tag} data-id="${c}" class="card ${'♥♦☆'.includes(c.at(-1)) ? 'red' : ''}" ${hand ? (g.moves.includes(c) ? `onclick="send('move','${c}')"` : 'disabled') : ''}>${label(c)}${hand && (c.endsWith(g.trump) || (g.trump && parseInt(c) === 15 && c.endsWith('☆') === '♥♦'.includes(g.trump))) ? '<b title=' + t('Козир') + '>♛</b>' : ''}<i>${c.at(-1)}</i></${tag}>`
+}
+const icons = ['🦊', '🐼', '🐯', '🐸', '🐙', '🐨', '🦉', '🐺']
+let icon = Number(localStorage.icon) || 0
+function choose(i) {
+  icon = i
+  localStorage.icon = i
+  document.querySelectorAll('.avatar').forEach((el, k) => el.classList.toggle('active', k === i))
+}
+let draft = JSON.parse(sessionStorage.preferences || '{}')
+function changeSetting(key, value) {
+  if (joined) return send(key, value)
+  draft[key] = value
+  sessionStorage.preferences = JSON.stringify(draft)
+  document.querySelector('#settings').innerHTML = options(draft)
+}
+function options(state, n = 1, locked = false) {
+  const size = n > 6 && state.size === 36 ? 52 : state.size || 0
+  const toggle = (key, label, on) =>
+    `<button type=button class=toggle role=switch aria-checked="${!!on}" ${locked ? 'disabled' : ''} onclick="changeSetting('${key}',${!state[key]})">${label}<span></span></button>`
+  return `<div>${t('Колода')}</div><div class=choices role=group aria-label="${t('Колода')}">
+ ${[0, 36, 52, 102].map((v) => `<button type=button aria-pressed="${size === v}" ${locked || (v === 36 && n > 6) ? 'disabled' : ''} onclick="changeSetting('size',${v})">${v || t('Авто')}</button>`).join('')}</div>
+ <small>${size === 102 ? t('4 тузи · 2 джокери') : size ? size + ' ' + t('карт') : en ? '36 cards for 2–4 players, 52 for 5–8' : '36 карт для 2–4 гравців, 52 для 5–8'}</small>
+ ${toggle('noTrump', en ? 'Play with trumps' : 'Грати з козирем', !state.noTrump)}
+ ${toggle('transfer', en ? 'Allow transfers' : 'Дозволити переведення', state.transfer)}
+ <small>${en ? 'Throw-ins are always allowed in turn.' : 'Підкидати можна завжди у свою чергу.'}</small>`
+}
+
+function saveForm() {
+  if (!joined) {
+    const field = document.querySelector('input')
+    if (field) localStorage.nick = field.value
+  }
+}
+function welcome() {
+  app.innerHTML = `<section class="panel welcome"><div class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
+ <h1>${id ? t('Вас запросили') : t('Гра в дурня')}</h1><p>${t('2–8 гравців · З друзями або ботами')}</p>
+ <p>${t('Оберіть іконку')}</p><div class=avatars>${icons.map((v, i) => `<button class="avatar ${icon === i ? 'active' : ''}" onclick="choose(${i})">${v}</button>`).join('')}</div><form><input maxlength=18 placeholder="${t('Ваше ім’я')}" aria-label="${t('Ваше ім’я')}">
+ ${id ? '' : '<div id=settings>' + options(draft) + '</div>'}
+ <button class=gold>${id ? t('Приєднатися') : t('Створити кімнату')}</button></form>
+ <p>${t('Без реєстрації · Вхід за посиланням')}</p></section>`
+  app.querySelector('input').value = localStorage.nick || ''
+
+  app.querySelector('form').onsubmit = (e) => {
+    e.preventDefault()
+    localStorage.nick = app.querySelector('input').value.trim()
+    id ? send('join') : send('create', draft)
+  }
+}
+let socket,
+  pending,
+  queue = Promise.resolve(),
+  retry = 500
+function connect() {
+  const ws = (socket = new WebSocket(
+    (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/game',
+  ))
+  ws.onopen = () => {
+    if (pending) ws.send(JSON.stringify(pending))
+    else if (joined) ws.send(JSON.stringify({ id, key, action: 'join' }))
+  }
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data)
+    queue = queue
+      .then(async () => {
+        if (socket !== ws) return
+        pending = null
+        retry = 500
+        if (data.error) {
+          notice.textContent = t(data.error)
+          busy = false
+          return
+        }
+        joined = true
+        id = data.id
+        if (location.hash !== '#' + id) history.replaceState(history.state, '', '#' + id)
+        localStorage['room' + id] = 'yes'
+        notice.textContent = ''
+        busy = true
+        try {
+          if (g?.rev !== data.rev) await update(data)
+        } finally {
+          busy = false
+        }
+      })
+      .catch(() => {
+        busy = false
+        location.reload()
+      })
+  }
+  ws.onclose = (e) => {
+    if (socket !== ws) return
+    busy = false
+    pending = null
+    if (e.code === 4004 || e.code === 4008) {
+      joined = false
+      notice.textContent = t(e.code === 4004 ? 'Кімната вже закрита' : 'Забагато запитів')
+      document.body.classList.remove('playing')
+      app.innerHTML = '<a href="/">' + (en ? 'New game' : 'Нова гра') + '</a>'
+      return
+    }
+    notice.textContent = joined
+      ? t('Відновлюємо зв’язок…')
+      : t('Не вдалося підключитися. Спробуйте ще раз.')
+    if (joined) {
+      setTimeout(() => {
+        if (socket === ws) connect()
+      }, retry)
+      retry = Math.min(10000, retry * 2)
+    }
+  }
+}
+function send(action, value, rev = g?.rev) {
+  if (busy) return
+  if (joined && socket?.readyState !== WebSocket.OPEN) return
+  busy = true
+  pending = { key, id, icon, action, value, name: localStorage.nick, rev }
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(pending))
+  else connect()
+}
+async function invite() {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    notice.textContent = t('Посилання скопійовано')
+  } catch {
+    prompt(t('Посилання'), location.href)
+  }
+}
+function field(table) {
+  const across =
+    table.length > 3 && innerWidth < 700 && innerHeight > 480 ? 3 : Math.max(1, table.length)
+  return table.length
+    ? `<div class=field style="--across:${across};--rows:${Math.ceil(table.length / across)}">${table.map((pair) => '<div class=pair>' + pair.map((c) => card(c)).join('') + '</div>').join('')}</div>`
+    : `<p>${t('Перший хід раунду')}</p>`
+}
+function flight(from, to, c, delay = 0) {
+  if (!from || !to) return
+  const a = from.getBoundingClientRect(),
+    b = to.getBoundingClientRect()
+  const el = document.createElement('span')
+  if (c) el.innerHTML = card(c)
+  const face = el.firstChild || el
+  if (!c) face.className = 'back'
+  face.classList.add('flying')
+  const w = to.classList.contains('card') ? to.offsetWidth : 46,
+    h = w * 1.4
+  Object.assign(face.style, {
+    left: b.left + (b.width - w) / 2 + 'px',
+    top: b.top + (b.height - h) / 2 + 'px',
+    width: w + 'px',
+    height: h + 'px',
+    fontSize: w < 60 ? '14px' : '20px',
+    padding: '4px',
+  })
+  if (c) face.querySelector('i').style.fontSize = w * 0.4 + 'px'
+  document.body.append(face)
+  const x = a.left + a.width / 2 - b.left - b.width / 2,
+    y = a.top + a.height / 2 - b.top - b.height / 2
+  const end = to.matches('.pair span+span') ? 'rotate(6deg)' : 'rotate(0deg)'
+  if (to.classList.contains('card')) to.style.visibility = 'hidden'
+  const anim = face.animate(
+    [
+      { transform: `translate(${x}px,${y}px) rotate(-13deg) scale(.78)` },
+      {
+        transform: `translate(${x * 0.44}px,${y * 0.44 - 25}px) rotate(-4deg) scale(1.06)`,
+        offset: 0.52,
+      },
+      { transform: end },
+    ],
+    { duration: 420, delay, easing: 'ease-in-out', fill: 'both' },
+  )
+  anim.finished.then(() => {
+    face.remove()
+    to.style.visibility = ''
+  })
+  return anim.finished
+}
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+async function update(data) {
+  const prev = g
+  const show =
+    prev?.phase === 'play' &&
+    !document.hidden &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const q = (s) => app.querySelector(s)
+  const oldHand = q('.hand'),
+    left = oldHand?.scrollLeft || 0
+  if (show) {
+    const table = data.battle?.table || data.table
+    const added = table.flat().filter((c) => !prev.table.flat().includes(c))
+    if (added.length) {
+      q('.table').innerHTML = field(table)
+      await Promise.all(
+        added.map((c) => {
+          const source = q('.hand [data-id="' + c + '"]')
+          if (source) source.style.visibility = 'hidden'
+          return flight(
+            source || q('[data-seat="' + prev.turn + '"]'),
+            q('.table [data-id="' + c + '"]'),
+            c,
+          )
+        }),
+      )
+    }
+    if (data.battle) {
+      await pause(170)
+      const target =
+        data.battle.taker === null
+          ? q('.discard')
+          : data.battle.taker === prev.me
+            ? oldHand
+            : q('[data-seat="' + data.battle.taker + '"]')
+      await Promise.all(
+        [...app.querySelectorAll('.table .card')].map((el, i) => {
+          el.style.visibility = 'hidden'
+          return flight(el, target, el.dataset.id, i * 14)
+        }),
+      )
+    }
+  }
+  g = data
+  render()
+  if (data.phase !== 'play') return
+  q('.hand').scrollLeft = left
+  if (
+    prev?.phase !== 'play' &&
+    prev &&
+    !document.hidden &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    q('.hand')
+      .querySelectorAll('.card')
+      .forEach((el, i) => flight(q('.stock'), el, el.dataset.id, i * 70))
+  }
+  if (!show || !data.battle) return
+  const hand = data.players[data.me].hand
+  const drawn = hand.filter(
+    (c) => !prev.players[prev.me].hand.includes(c) && !data.battle.table.flat().includes(c),
+  )
+  drawn.forEach((c, i) => flight(q('.stock'), q('.hand [data-id="' + c + '"]'), c, i * 65))
+  data.players.forEach((p, i) => {
+    if (i !== data.me)
+      for (let k = 0; k < p.draw; k++)
+        flight(q('.stock'), q('[data-seat="' + i + '"]'), null, k * 55)
+  })
+}
+
+function render() {
+  document.body.classList.toggle('playing', g.phase === 'play')
+  const { me, players, turn, phase, moves } = g,
+    n = players.length,
+    host = me === 0,
+    lobby = phase === 'lobby'
+  const name = (i) =>
+    i === me
+      ? t('Ви')
+      : esc(
+          players[i].name
+            .replace(/^Бот (?=\d+$)/, t('Бот') + ' ')
+            .replace(/^Гравець (?=\d+$)/, t('Гравець') + ' '),
+        )
+  const seats = players
+    .map(
+      (p, i) =>
+        `<span data-seat="${i}" class="seat ${phase === 'play' && turn === i ? 'active' : ''}"><small>№${i + 1}</small> ${p.bot ? '🤖' : icons[p.icon]} <span class=nick>${name(i)}</span> ${lobby ? (i === 0 ? '♛' : host && p.bot ? `<button class=remove aria-label="${en ? 'Remove' : 'Видалити'} ${name(i)}" onclick="send('remove',${i})">×</button>` : '') : '<span class=count>' + p.count + '</span>'}</span>`,
+    )
+    .join('')
+  if (lobby) {
+    app.innerHTML = `<section class=panel><strong>${t('КІМНАТА')} · ${n}/8</strong><h2>${t('Хто за столом?')}</h2>${seats}<p><button onclick="invite()">${t('Копіювати посилання')}</button>${host && n < 8 ? `<button onclick="send('bot')">${t('+ Бот')}</button>` : ''}</p>
+ <div id=settings>${options(g, n, !host)}</div>
+ ${host ? `<button class=gold onclick="send('start')" ${n < 2 ? 'disabled' : ''}>${t('Почати гру')}</button>` : t('Чекаємо на початок гри')}</section>`
+    return
+  }
+  if (phase === 'end') {
+    app.innerHTML = `<h1>${g.result === 'Нічия' ? t('Нічия') : t('Програв') + ' ' + esc(g.result.slice(8))}</h1>${seats}<p>${host ? `<button onclick="send('reset')">${t('До кімнати')}</button><button class=gold onclick="send('start')">${t('Реванш')}</button>` : t('Очікуємо на реванш')}</p>`
+    return
+  }
+  const hand = players[me].hand.sort(
+    (a, b) => a.at(-1).localeCompare(b.at(-1)) || parseInt(a) - parseInt(b),
+  )
+  app.innerHTML = `<div class=players style="--cols:${n > 6 ? 4 : n};--mobile:${Math.min(4, n)}">${seats}</div>
+ <div class=stockline><span class=stock>${g.stock}</span>${g.bottom ? card(g.bottom) : ''}<strong>${g.noTrump ? t('Без козирів') : t('Козир') + ' ' + g.trump}</strong><span class=discard>${t('Відбій')} ${g.discard}</span></div>
+ <h2>${me !== turn ? t('Ходить') + ' ' + name(turn) : turn === g.d ? t('Відбийте останню карту') : g.table.length ? t('Підкиньте або пасуйте') : t('Ваш хід')}</h2>
+ <small class=matchup>${name(g.a)} → ${name(g.d)} ${g.taking ? ' · ' + t('забирає') : ''}</small>
+ <div class=table>${field(g.table)}</div>
+ <div class=hand>${hand.map((c) => card(c, true)).join('') || t('Карт немає')}</div>
+ <footer>${
+   moves
+     .filter((m) => m === 'pass' || m === 'take' || m.startsWith('>'))
+     .filter((m, i, all) => all.findIndex((x) => x.replace('.', '') === m.replace('.', '')) === i)
+     .map(
+       (m) =>
+         `<button class=gold onclick="send('move','${m}')">${m === 'pass' ? t('Пас') : m === 'take' ? t('Забрати') : t('Перевести') + ' ' + label(m.slice(1))}</button>`,
+     )
+     .join('') || '<small>' + t('Автодобір до 6 після раунду') + '</small>'
+ }</footer>`
+}
+Object.assign(window, { send, choose, changeSetting, saveForm, invite })
+welcome()
+if (id && localStorage['room' + id]) send('join')
+
+addEventListener('resize', () => {
+  const table = app.querySelector('.table')
+  if (table && g?.phase === 'play' && !document.querySelector('.flying'))
+    table.innerHTML = field(g.table)
+})
+window.onhashchange = () => location.reload()
