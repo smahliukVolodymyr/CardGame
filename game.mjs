@@ -95,7 +95,7 @@ export function moves(g) {
     const actions = hand.filter((c) => !cards.length || cards.some((x) => rank(c) === rank(x)))
     return cards.length ? [...actions, 'pass'] : actions
   }
-  const target = cards.at(-1)
+  const target = g.table.findLast((pair) => pair.length === 1)[0]
   const actions = hand.filter((c) => beats(c, target, g.trump))
   const to = live(g, next(g, g.d))
   if (

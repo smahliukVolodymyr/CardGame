@@ -1,8 +1,20 @@
-import { playableWarHand } from './games.mjs'
-import { strategic, choices, chooseWar, autoWar, settleWar } from './games.mjs'
 import { WebSocketServer, WebSocket } from 'ws'
 import { randomUUID } from 'node:crypto'
-import { start, play, moves, bot, modes, publicBoard, resolvePair } from './games.mjs'
+import {
+  playableWarHand,
+  strategic,
+  choices,
+  chooseWar,
+  autoWar,
+  settleWar,
+  start,
+  play,
+  moves,
+  bot,
+  modes,
+  publicBoard,
+  resolvePair,
+} from './games.mjs'
 export const IDLE = 5 * 60 * 1000
 export const TURN = 30000
 export function attachGame(server, upgrade, now = Date.now) {

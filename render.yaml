@@ -3,5 +3,11 @@ services:
     name: cardgame
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev && npm test && npm run build
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NEXT_TELEMETRY_DISABLED
+        value: '1'
+    buildCommand: npm ci --omit=dev && npm test && npm run build
     startCommand: npm start

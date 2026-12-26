@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { start, play, bot, moves } from './game.mjs'
+import { start, play, bot } from './game.mjs'
 for (let n = 2; n <= 8; n++)
   for (const transfer of [false, true]) {
     test(n + ' players transfer=' + transfer, () => {
@@ -96,4 +96,23 @@ test('joker strength follows trump colour and no-trump mode', () => {
   assert.ok(beats('15☆', '14♦', null))
   assert.ok(!beats('6♣', '15☆', null))
   assert.ok(!beats('6.♣', '6♣', '♣'))
+})
+test('after a transfer each defence targets the next uncovered attack', () => {
+  const g = {
+    players: [{ hand: ['9♠'] }, { hand: ['8♥'] }, { hand: ['7♥', '7♣'] }],
+    a: 1,
+    d: 2,
+    turn: 2,
+    transfer: true,
+    trump: '♦',
+    table: [['6♣'], ['6♥']],
+    limit: 2,
+    passed: [],
+    discard: 0,
+    deck: [],
+  }
+  play(g, '7♥')
+  assert.throws(() => play(g, '8♥'))
+  play(g, '7♣')
+  assert.equal(g.discard, 4)
 })
