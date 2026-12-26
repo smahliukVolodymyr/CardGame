@@ -42,3 +42,32 @@ test('transfer shifts defense and caps the number of attacks',()=>{
  play(g,'take')
  assert.equal(g.table.length,0)
 })
+test('double deck has 4 aces, 2 jokers, distinct copies and a normal trump',()=>{
+ for(let k=0;k<40;k++){
+  const g={size:102,players:Array.from({length:8},()=>({})),transfer:true}
+  start(g)
+  const cards=g.deck.concat(...g.players.map(p=>p.hand))
+  assert.equal(cards.length,102)
+  assert.equal(new Set(cards).size,102)
+  assert.equal(cards.filter(c=>parseInt(c)===14).length,4)
+  assert.equal(cards.filter(c=>parseInt(c)===15).length,2)
+  assert.ok('♠♥♦♣'.includes(g.trump))
+  for(let i=0;g.phase==='play';i++){
+   assert.ok(i<5000)
+   play(g,bot(g))
+  }
+ }
+})
+import {beats} from './game.mjs'
+test('joker strength follows trump colour and no-trump mode',()=>{
+ assert.ok(beats('6♥','15★','♥'))
+ assert.ok(!beats('14♥','15☆','♥'))
+ assert.ok(beats('15☆','14♥','♥'))
+ assert.ok(!beats('15★','6♥','♥'))
+ assert.ok(beats('2♣','15☆','♣'))
+ assert.ok(beats('15★','15☆','♠'))
+ assert.ok(!beats('15★','15☆',null))
+ assert.ok(beats('15☆','14♦',null))
+ assert.ok(!beats('6♣','15☆',null))
+ assert.ok(!beats('6.♣','6♣','♣'))
+})

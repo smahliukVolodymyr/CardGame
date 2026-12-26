@@ -1,5 +1,5 @@
 <!doctype html><html lang=uk><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Козир • Дурень онлайн</title>
+<title>${t("Козир")} • Дурень онлайн</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fff9eb;background:radial-gradient(ellipse at 50% 30%,#175449,#082521 85%) fixed;font:16px system-ui;min-height:100vh}
 main,header{width:min(94%,940px);margin:auto;text-align:center}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #ffffff29;margin-bottom:32px}strong{letter-spacing:4px;color:#ffda89}a{color:inherit;text-decoration:none}
@@ -14,19 +14,67 @@ button,select{cursor:pointer}button:hover:enabled,.active{border-color:#ffda89;b
 .seat{display:inline-block;overflow-wrap:anywhere}.table{min-height:166px;padding:22px 0;border:1px dashed #fff3;border-radius:35px;margin:20px auto}.pair{display:inline-block;margin:0 8px 22px}.pair span+span{margin-left:-40px;transform:translateY(25px) rotate(9deg)}
 #notice{text-align:center;color:#ffda89;min-height:26px}footer{padding:26px}input{width:230px}
 @media(max-width:550px){.card{width:53px;height:80px;font-size:18px;margin:2px}.card i{font-size:26px}.seat{padding:7px;font-size:14px}.pair span+span{margin-left:-29px}header{margin-bottom:12px}}
+:root{color-scheme:dark;--surface:#0c332f;--accent:#ffda89;--line:#ffffff38;--sub:#c0d9cc}
+html.light{color-scheme:light;--surface:#fffdf6;--accent:#855217;--line:#18483d40;--sub:#385951}
+.light body{background:radial-gradient(ellipse at top,#fffdf1,#d4e8dd) fixed;color:#11382f}
+.light .panel{background:#fffdf6b0;box-shadow:0 14px 48px #194d3614}
+button:not(.card,.gold),input,select,.seat,dialog{background:var(--surface);color:inherit}
+button,input,select,.seat,header,.panel,.table,dialog{border-color:var(--line)}
+p,small{color:var(--sub)}strong,#notice{color:var(--accent)}
+.active,button:enabled:hover{border-color:var(--accent)}
+dialog{color:#fff9eb;border-radius:22px;padding:22px;width:min(92%,490px);line-height:1.5;max-height:85dvh}
+.light dialog{color:#11382f}dialog::backdrop{background:#021513ad;backdrop-filter:blur(4px)}
+header{padding:12px 0;margin-bottom:0}nav{display:flex;align-items:center}nav button{margin:2px;padding:8px 11px;min-height:40px}
+.panel{margin:0 auto 22px;padding:16px 24px}.fan{zoom:.72;padding:26px 0}h1{font-size:40px;margin:10px 0}p{margin:12px 0}
+form input,form .gold{width:100%;margin:6px 0}form .row{margin:3px 0}
+select{margin:4px 0}#notice{font-size:14px}main{overflow-wrap:anywhere}
+.avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:0 auto 8px}.avatar{padding:4px 0;margin:0;min-height:44px}
+footer{position:sticky;bottom:0;padding:10px 0;background:var(--surface);border-radius:18px;z-index:2}footer:empty{display:none}
+@media(max-width:490px){header strong{letter-spacing:2px;font-size:14px}nav button{font-size:14px;padding:6px 8px}.panel{padding:12px}.avatars{grid-template-columns:repeat(4,1fr)}.fan{zoom:.55}h1{font-size:32px}select{padding:10px 6px}.row{font-size:15px}.table{margin:12px 0;min-height:122px}.seat button{padding:5px 10px}h2{font-size:24px}}
+@media(max-height:740px){.fan{display:none}p{margin:7px 0}#notice:empty{min-height:10px}}
 </style>
 <header><a href="/"><strong>♠ КОЗИР</strong></a><small>Дурень онлайн</small></header>
-<div id="notice" role=status></div><main id="app"></main>
+<div id="notice" role=status></div><dialog></dialog><main id="app"></main>
 <script>
+const en=localStorage.lang==='en'
+const words={'Без козирів':'No trumps','З козирем':'With trump',
+'Правила':'Rules','Вас запросили':'You’re invited','Гра в дурня':'Durak','2–8 гравців · З друзями або ботами':'2–8 players · Friends or bots','Оберіть іконку':'Choose an avatar','Ваше ім’я':'Your name','Приєднатися':'Join game','Створити кімнату':'Create room','Без реєстрації · Вхід за посиланням':'No sign-up · Join by link','Колода':'Deck','Режим':'Mode','Авто':'Auto','Підкидний':'Throw-in','Перевідний':'Transfer','КІМНАТА':'ROOM','Хто за столом?':'Players','Копіювати посилання':'Copy invite link','+ Бот':'+ Bot','Від двійки':'Two','Від шістки':'Six','до туза · По 6 карт на руки':'to ace · 6 cards each','Почати гру':'Start game','Чекаємо на початок гри':'Waiting for the host','До кімнати':'Lobby','Реванш':'Rematch','Очікуємо на реванш':'Waiting for a rematch','Козир':'Trump','Відбій':'Discard','Автодобір до 6 після раунду':'Refill to 6 after each round','Останній добір':'Last draw','Ходить':'Turn','Відбийте останню карту':'Beat the last card','Підкиньте або пасуйте':'Throw in or pass','Ваш хід':'Your turn','забирає':'taking cards','Перший хід раунду':'Opening attack','Карт немає':'No cards left','Пас':'Pass','Забрати':'Take','Перевести':'Transfer','Ви':'You','карт':'cards','Подвійна':'Double','4 тузи · 2 джокери':'4 aces · 2 jokers','Посилання скопійовано':'Link copied','Посилання':'Invite link','Відновлюємо зв’язок…':'Reconnecting…','Не вдалося підключитися. Спробуйте ще раз.':'Connection failed. Try again.','Кімната вже закрита':'Room closed','Гра вже почалася або вільних місць немає':'Already playing or room full','Стіл змінився. Повторіть дію':'Game updated. Try again','Дія недоступна':'Action unavailable','Оновіть сторінку':'Refresh the page','Недоступний хід':'Invalid move','Нічия':'Draw','Програв':'Lost','Тема':'Theme','Бот':'Bot','Гравець':'Player'}
+const t=s=>en?words[s]||s:s
+document.documentElement.lang=en?'en':'uk'
+document.title=en?'Kozyr • Durak online':'Козир • Дурень онлайн'
+function theme(light){
+ document.documentElement.classList.toggle('light',light)
+ localStorage.theme=light?'light':'dark'
+ document.querySelector('#theme').textContent=light?'☾':'☀'
+}
+document.querySelector('header').innerHTML=`<a href="/"><strong>♠ ${en?'KOZYR':'КОЗИР'}</strong></a><nav>
+<button onclick="document.querySelector('dialog').showModal()">${t('Правила')}</button>
+<button id=theme aria-label="${t('Тема')}" onclick="theme(localStorage.theme!=='light')"></button>
+<button onclick="saveForm();localStorage.lang='${en?'uk':'en'}';location.reload()">${en?'UA':'EN'}</button></nav>`
+theme(localStorage.theme==='light')
+document.querySelector('dialog').innerHTML=`<div class=row><h2>${t('Правила')}</h2><button onclick="this.closest('dialog').close()">✕</button></div>`+(en?
+`<p>Be the first to empty your hand once the deck runs out. The last player holding cards loses.</p>
+<p>The lowest trump starts. Beat each attack with a higher card of the same suit or a trump. Only a higher trump beats a trump.</p>
+<p>Throw in matching ranks, starting with the attacker and moving clockwise past the defender. Passing lasts for the round. You can still throw in after Take. Limit of six attacks or the defender’s starting hand, whichever is smaller.</p>
+<p>In transfer mode, before covering any card you can pass the attack on with the same rank if the next player has enough cards.</p>
+<p>Refill to six, defender last. After taking, skip the defender. Otherwise they lead.</p>
+<p>Double deck · Two copies of 2–K, four aces and two jokers. The joker matching the trump colour is highest. Any trump beats the other joker, which beats all non-trumps. Without trumps both jokers are unbeatable and the first player is picked randomly. Joker attacks cannot be transferred. Three identical positions after the stock runs out result in a draw.</p>`:
+`<p>Коли колода спорожніє, позбудьтеся всіх карт. Програє той, хто останнім залишиться з картами.</p>
+<p>Починає найменший козир. Бийте старшою картою тієї самої масті або козирем. Козир б’є лише старший козир.</p>
+<p>Підкидайте ранги зі столу, починаючи з нападника за годинниковою стрілкою повз захисника. Пас діє до кінця раунду. Після «Забрати» ще можна підкидати. Ліміт — до шести атак і не більше, ніж було карт у захисника.</p>
+<p>У перевідному режимі до першого покриття можна перевести атакою того самого рангу, якщо наступному гравцю вистачає карт.</p>
+<p>Добір до шести, захисник останній. Якщо він забрав, його пропускають. Якщо відбився, він ходить.</p>
+<p>Подвійна колода · По дві копії від двійки до короля, чотири тузи й два джокери. Джокер кольору козиря найсильніший. Другого б’є будь-який козир, а він б’є всі некозирні карти. Без козирів обидва джокери непереможні, перший гравець випадковий. Джокера не переводять. Три однакові позиції після вичерпання колоди дають нічию.</p>`)
+
 const app=document.querySelector('main'),notice=document.querySelector('#notice')
 let id=location.hash.slice(1),g,busy=false,joined=false
 const bytes=crypto.getRandomValues(new Uint8Array(18))
 const key=localStorage.seatKey||=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const label=c=>({11:'J',12:'Q',13:'K',14:'A'}[parseInt(c)]||parseInt(c))+c.at(-1)
+const label=c=>parseInt(c)===15?"Jk"+c.at(-1):({11:'J',12:'Q',13:'K',14:'A'}[parseInt(c)]||parseInt(c))+c.at(-1)
 function card(c,hand=false){
  const tag=hand?'button':'span'
- return `<${tag} class="card ${'♥♦'.includes(c.at(-1))?'red':''}" ${hand?(g.moves.includes(c)?`onclick="send('move','${c}')"`:'disabled'):''}>${label(c)}${hand&&c.endsWith(g.trump)?"<b title=Козир>♛</b>":""}<i>${c.at(-1)}</i></${tag}>`
+ return `<${tag} class="card ${'♥♦☆'.includes(c.at(-1))?'red':''}" ${hand?(g.moves.includes(c)?`onclick="send('move','${c}')"`:'disabled'):''}>${label(c)}${hand&&(c.endsWith(g.trump)||(g.trump&&parseInt(c)===15&&(c.endsWith('☆')==='♥♦'.includes(g.trump))))?"<b title="+t("Козир")+">♛</b>":""}<i>${c.at(-1)}</i></${tag}>`
 }
 const icons=['🦊','🐼','🐯','🐸','🐙','🐨','🦉','🐺']
 let icon=Number(localStorage.icon)||0
@@ -35,13 +83,30 @@ function choose(i){
  localStorage.icon=i
  document.querySelectorAll('.avatar').forEach((el,k)=>el.classList.toggle('active',k===i))
 }
+function saveForm(){
+ if(!joined){
+  const field=document.querySelector('input')
+  if(field) localStorage.nick=field.value
+  if(!id) sessionStorage.settings=JSON.stringify([document.querySelector('#mode').value,document.querySelector('#size').value,document.querySelector('#trumps').value])
+ }
+}
 function welcome(){
  app.innerHTML=`<section class=panel><div class=fan>${card('12♣')}${card('14♥')}${card('13♠')}</div>
- <h1>${id?'Вас запросили':'Гра в дурня'}</h1><p>2–8 гравців · З друзями або ботами</p>
- <p>Оберіть іконку</p><div>${icons.map((v,i)=>`<button class="avatar ${icon===i?"active":""}" onclick="choose(${i})">${v}</button>`).join("")}</div><br><form><input maxlength=18 placeholder="Ваше ім’я" aria-label="Ваше ім’я"><br><button class=gold>${id?'Приєднатися':'Створити кімнату'}</button></form>
- <p>Без реєстрації · Вхід за посиланням</p></section>`
+ <h1>${id?t('Вас запросили'):t('Гра в дурня')}</h1><p>${t("2–8 гравців · З друзями або ботами")}</p>
+ <p>${t("Оберіть іконку")}</p><div class=avatars>${icons.map((v,i)=>`<button class="avatar ${icon===i?"active":""}" onclick="choose(${i})">${v}</button>`).join("")}</div><form><input maxlength=18 placeholder="${t("Ваше ім’я")}" aria-label="${t("Ваше ім’я")}">
+ ${id?'':`<label class=row>${t("Режим")}<select id=mode><option value=0>${t("Підкидний")}</option><option value=1>${t("Перевідний")}</option></select></label>
+ <label class=row>${t("Козир")}<select id=trumps><option value=0>${t("З козирем")}</option><option value=1>${t("Без козирів")}</option></select></label>
+ <label class=row>${t("Колода")}<select id=size><option value=0>${t("Авто")}</option><option value=36>36</option><option value=52>52</option><option value=102>102 · ${t("Подвійна")}</option></select></label>`}
+ <button class=gold>${id?t('Приєднатися'):t('Створити кімнату')}</button></form>
+ <p>${t("Без реєстрації · Вхід за посиланням")}</p></section>`
  app.querySelector('input').value=localStorage.nick||''
- app.querySelector('form').onsubmit=e=>{e.preventDefault();localStorage.nick=app.querySelector('input').value.trim();send(id?'join':'create')}
+ if(!id&&sessionStorage.settings){
+  const [mode,size,trumps]=JSON.parse(sessionStorage.settings)
+  document.querySelector('#mode').value=mode
+  document.querySelector('#size').value=size
+  document.querySelector('#trumps').value=trumps||'0'
+ }
+ app.querySelector('form').onsubmit=e=>{e.preventDefault();localStorage.nick=app.querySelector('input').value.trim();id?send('join'):send('create',{noTrump:document.querySelector('#trumps').value==='1',size:+document.querySelector('#size').value,transfer:document.querySelector('#mode').value==='1'})}
 }
 async function send(action,value,rev=g?.rev){
  if(busy){if(action)setTimeout(()=>send(action,value,rev),100);return}
@@ -49,46 +114,50 @@ async function send(action,value,rev=g?.rev){
  try{
  const r=await fetch('/',{method:'POST',body:JSON.stringify({key,id,icon,action,value,name:localStorage.nick,rev}),signal:AbortSignal.timeout(60000)})
  const data=await r.json()
- if(data.error){notice.textContent=data.error;if(!joined)welcome();return}
+ if(data.error){notice.textContent=t(data.error);if(!joined)welcome();return}
  if(notice.dataset.offline){notice.textContent='';delete notice.dataset.offline}
  joined=true
  id=data.id
  history.replaceState(null,'','#'+id)
  localStorage['room'+id]='yes'
  if(g?.rev!==data.rev){notice.textContent="";g=data;render()}
- }catch(e){notice.dataset.offline=1;notice.textContent=joined?'Відновлюємо зв’язок…':'Не вдалося підключитися. Спробуйте ще раз.'}
+ }catch(e){notice.dataset.offline=1;notice.textContent=joined?t('Відновлюємо зв’язок…'):t('Не вдалося підключитися. Спробуйте ще раз.')}
  finally{busy=false}
 }
 async function invite(){
- try{await navigator.clipboard.writeText(location.href);notice.textContent='Посилання скопійовано'}catch{prompt('Посилання',location.href)}
+ try{await navigator.clipboard.writeText(location.href);notice.textContent=t('Посилання скопійовано')}catch{prompt(t('Посилання'),location.href)}
 }
 function render(){
  const {me,players,turn,phase,moves}=g,n=players.length,host=me===0,lobby=phase==='lobby'
- const name=i=>i===me?'Ви':esc(players[i].name)
+ const name=i=>i===me?t('Ви'):esc(players[i].name.replace(/^Бот (?=\d+$)/,t('Бот')+' ').replace(/^Гравець (?=\d+$)/,t('Гравець')+' '))
  const seats=players.map((p,i)=>`<span class="seat ${phase==='play'&&turn===i?'active':''}"><small>№${i+1}</small> ${p.bot?"🤖":icons[p.icon]} ${name(i)} ${lobby?(i===0?'♛':host&&p.bot?`<button onclick="send('remove',${i})">×</button>`:''):' · '+p.count}</span>`).join('')
  if(lobby){
- const size=n>6?52:g.size|| (n>4?52:36)
- app.innerHTML=`<section class=panel><strong>КІМНАТА · ${n}/8</strong><h2>Хто за столом?</h2>${seats}<p><button onclick="invite()">Копіювати посилання</button>${host&&n<8?`<button onclick="send('bot')">+ Бот</button>`:''}</p>
- <div class=row>Колода<select aria-label="Колода" onchange="send('size',+this.value)" ${host?'':'disabled'}>
- ${[0,36,52].map(v=>`<option value="${v}" ${v===36&&n>6?'disabled':''} ${v===(n>6&&g.size===36?52:g.size||0)?'selected':''}>${v||'Авто · '+size} карт</option>`).join('')}</select></div>
- <div class=row>Правила<button onclick="send('transfer')" ${host?'':'disabled'}>${g.transfer?'Перевідний':'Підкидний'} ⇄</button></div>
- <p>${size===52?'Від двійки':'Від шістки'} до туза · По 6 карт на руки</p>
- ${host?`<button class=gold onclick="send('start')" ${n<2?'disabled':''}>Почати гру</button>`:'Чекаємо на початок гри'}</section>`
+ const size=n>6&&g.size===36?52:g.size|| (n>4?52:36)
+ app.innerHTML=`<section class=panel><strong>${t("КІМНАТА")} · ${n}/8</strong><h2>${t("Хто за столом?")}</h2>${seats}<p><button onclick="invite()">${t("Копіювати посилання")}</button>${host&&n<8?`<button onclick="send('bot')">${t("+ Бот")}</button>`:''}</p>
+ <div class=row>${t("Колода")}<select aria-label="${t("Колода")}" onchange="send('size',+this.value)" ${host?'':'disabled'}>
+ ${[0,36,52,102].map(v=>`<option value="${v}" ${v===36&&n>6?'disabled':''} ${v===(n>6&&g.size===36?52:g.size||0)?'selected':''}>${v||t('Авто')+' · '+(n>4?52:36)} ${t("карт")}</option>`).join('')}</select></div>
+ <div class=row>${t("Правила")}<button onclick="send('transfer')" ${host?'':'disabled'}>${g.transfer?t('Перевідний'):t('Підкидний')} ⇄</button></div>
+ <div class=row>${t("Козир")}<button onclick="send('noTrump')" ${host?'':'disabled'}>${g.noTrump?t('Без козирів'):t('З козирем')} ⇄</button></div>
+ <p>${size===102?t('4 тузи · 2 джокери'):(size===52?t('Від двійки'):t('Від шістки'))+' '+t('до туза · По 6 карт на руки')}</p>
+ ${host?`<button class=gold onclick="send('start')" ${n<2?'disabled':''}>${t("Почати гру")}</button>`:t('Чекаємо на початок гри')}</section>`
  return
  }
- if(phase==='end'){app.innerHTML=`<h1>${esc(g.result)}</h1>${seats}<p>${host?`<button onclick="send('reset')">До кімнати</button><button class=gold onclick="send('start')">Реванш</button>`:'Очікуємо на реванш'}</p>`;return}
+ if(phase==='end'){app.innerHTML=`<h1>${g.result==='Нічия'?t('Нічия'):t('Програв')+' '+esc(g.result.slice(8))}</h1>${seats}<p>${host?`<button onclick="send('reset')">${t("До кімнати")}</button><button class=gold onclick="send('start')">${t("Реванш")}</button>`:t('Очікуємо на реванш')}</p>`;return}
  const hand=players[me].hand.sort((a,b)=>a.at(-1).localeCompare(b.at(-1))||parseInt(a)-parseInt(b))
- app.innerHTML=`${seats}<div style="margin-top:16px">${g.bottom?card(g.bottom):''} <strong>Козир ${g.trump}</strong> · Колода ${g.stock} · Відбій ${g.discard}</div>
-<small>Автодобір до 6 після раунду${players[me].draw?' · Останній добір +'+players[me].draw:''}</small>
- <h2>${me!==turn?'Ходить '+name(turn):turn===g.d?'Відбийте останню карту':g.table.length?'Підкиньте або пасуйте':'Ваш хід'}</h2>
- <small>${name(g.a)} → ${name(g.d)} ${g.taking?' · забирає':''}</small>
- <div class=table>${g.table.map(pair=>'<div class=pair>'+pair.map(c=>card(c)).join('')+'</div>').join('')||'<p>Перший хід раунду</p>'}</div>
- ${hand.map(c=>card(c,true)).join('')||'Карт немає'}
- <footer>${moves.filter(m=>m==='pass'||m==='take'||m.startsWith('>')).map(m=>`<button class=gold onclick="send('move','${m}')">${m==='pass'?'Пас':m==='take'?'Забрати':'Перевести '+label(m.slice(1))}</button>`).join('')}</footer>`
+ app.innerHTML=`${seats}<div style="margin-top:16px">${g.bottom?card(g.bottom):''} <strong>${g.noTrump?t("Без козирів"):t("Козир")+" "+g.trump}</strong> · ${t("Колода")} ${g.stock} · ${t("Відбій")} ${g.discard}</div>
+<small>${t("Автодобір до 6 після раунду")}${players[me].draw?' · '+t('Останній добір')+' +'+players[me].draw:''}</small>
+ <h2>${me!==turn?t('Ходить')+' '+name(turn):turn===g.d?t('Відбийте останню карту'):g.table.length?t('Підкиньте або пасуйте'):t('Ваш хід')}</h2>
+ <small>${name(g.a)} → ${name(g.d)} ${g.taking?' · '+t('забирає'):''}</small>
+ <div class=table>${g.table.map(pair=>'<div class=pair>'+pair.map(c=>card(c)).join('')+'</div>').join('')||`<p>${t("Перший хід раунду")}</p>`}</div>
+ ${hand.map(c=>card(c,true)).join('')||t('Карт немає')}
+ <footer>${moves.filter(m=>m==='pass'||m==='take'||m.startsWith('>')).map(m=>`<button class=gold onclick="send('move','${m}')">${m==='pass'?t('Пас'):m==='take'?t('Забрати'):t('Перевести')+' '+label(m.slice(1))}</button>`).join('')}</footer>`
 }
 welcome()
 if(id&&localStorage['room'+id])send('join')
 setInterval(()=>{if(joined&&!busy)send()},1000)
 onhashchange=()=>location.reload()
 </script></html>
+
+
+
 

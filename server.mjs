@@ -18,7 +18,7 @@ function request({id,key,name,icon,action,value,rev}){
   if(typeof key!=='string'||!/^[-a-f0-9]{36}$/.test(key)) throw Error('Оновіть сторінку')
   if(action==='create'){
     id=randomUUID()
-    rooms.set(id,{id,players:[],phase:'lobby',rev:0,seen:Date.now()})
+    rooms.set(id,{id,size:[36,52,102].includes(value?.size)?value.size:0,noTrump:value?.noTrump===true,transfer:value?.transfer===true,players:[],phase:'lobby',rev:0,seen:Date.now()})
     action='join'
   }
   const g=rooms.get(id)
@@ -36,8 +36,8 @@ function request({id,key,name,icon,action,value,rev}){
       if(action==='bot'&&g.phase==='lobby'&&g.players.length<8)
         g.players.push({bot:true,name:'Бот '+g.players.length,hand:[]})
       else if(action==='remove'&&g.phase==='lobby'&&Number.isInteger(value)&&g.players[value]?.bot) g.players.splice(value,1)
-      else if(action==='size'&&[0,36,52].includes(value)) g.size=value
-      else if(action==='transfer') g[action]=!g[action]
+      else if(action==='size'&&[0,36,52,102].includes(value)) g.size=value
+      else if(action==='transfer'||action==='noTrump') g[action]=!g[action]
       else if(action==='start'&&g.players.length>=2) start(g)
       else if(action==='reset'&&g.phase==='end'){
         g.phase='lobby'
@@ -49,7 +49,7 @@ function request({id,key,name,icon,action,value,rev}){
   g.seen=Date.now()
   const {players,deck,seen,...state}=g
   return {...state,me,players:players.map(({name,bot,hand,icon,draw},i)=>({name,bot,icon,draw,count:hand.length,hand:i===me?hand:undefined})),
-    stock:deck?.length,bottom:deck?.[0],moves:g.phase==='play'&&g.turn===me?moves(g):[]}
+    stock:deck?.length,bottom:g.noTrump?undefined:deck?.[0],moves:g.phase==='play'&&g.turn===me?moves(g):[]}
 }
 export const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
@@ -65,6 +65,9 @@ export const server=createServer(async(req,res)=>{
     res.end(JSON.stringify(request(JSON.parse(body))))
   }catch(e){res.end(JSON.stringify({error:e.message}))}
 }).listen(Number(process.env.PORT||3000))
+
+
+
 
 
 

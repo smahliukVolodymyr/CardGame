@@ -6,6 +6,7 @@ function live(g,i){
   while(!g.players[i].hand.length) i=next(g,i)
   return i
 }
+const repetitions=new WeakMap()
 function round(g,i){
   const left=g.players.filter(p=>p.hand.length)
   if(left.length<2){
@@ -18,16 +19,30 @@ function round(g,i){
   g.limit=Math.min(6,g.players[g.d].hand.length)
   g.taking=false
   g.passed=[]
+  if(!g.deck.length){
+    const history=repetitions.get(g)
+    if(!history) return
+    const state=JSON.stringify([g.a,...g.players.map(p=>[...p.hand].sort())])
+    const count=(history.get(state)||0)+1
+    history.set(state,count)
+    if(count>=3){
+      g.phase='end'
+      g.result='Нічия'
+    }
+  }
 }
 export function start(g){
+  repetitions.set(g,new Map())
   const deck=[]
-  for(let i=g.size===52||g.players.length>6||(!g.size&&g.players.length>4)?2:6;i<=14;i++)
+  for(let i=g.size===102||g.size===52||g.players.length>6||(!g.size&&g.players.length>4)?2:6;i<=14;i++)
     for(const s of '♠♥♦♣') deck.push(i+s)
+  if(g.size===102) deck.push(...deck.filter(c=>rank(c)<14).map(c=>c.slice(0,-1)+"."+suit(c)),"15★","15☆")
   for(let i=deck.length-1;i;i--){
     const j=randomInt(i+1)
     ;[deck[i],deck[j]]=[deck[j],deck[i]]
   }
-  Object.assign(g,{phase:'play',deck,trump:suit(deck[0]),table:[],discard:0,result:''})
+  while(rank(deck[0])===15) deck.push(deck.shift())
+  Object.assign(g,{phase:'play',deck,trump:g.noTrump?null:suit(deck[0]),table:[],discard:0,result:''})
   let first=randomInt(g.players.length), low=15
   g.players.forEach((p,i)=>{
     p.draw=0; p.hand=deck.splice(-6)
@@ -38,6 +53,17 @@ export function start(g){
   })
   round(g,first)
 }
+export function isTrump(c,trump){
+  if(!trump) return false
+  if(rank(c)===15) return (suit(c)==='☆')==='♥♦'.includes(trump)
+  return suit(c)===trump
+}
+export function beats(c,target,trump){
+  const high=isTrump(c,trump), low=isTrump(target,trump)
+  if(high!==low) return high
+  if(rank(target)===15) return false
+  return rank(c)===15 || (suit(c)===suit(target)&&rank(c)>rank(target))
+}
 export function moves(g){
   const hand=g.players[g.turn].hand
   const cards=g.table.flat()
@@ -46,9 +72,9 @@ export function moves(g){
     return cards.length?[...actions,'pass']:actions
   }
   const target=cards.at(-1)
-  const actions=hand.filter(c=>suit(c)===suit(target)?rank(c)>rank(target):suit(c)===g.trump)
+  const actions=hand.filter(c=>beats(c,target,g.trump))
   const to=live(g,next(g,g.d))
-  if(to!==g.d&&g.transfer&&cards.length===g.table.length&&cards.length<Math.min(6,g.players[to].hand.length))
+  if(rank(target)<15&&to!==g.d&&g.transfer&&cards.length===g.table.length&&cards.length<Math.min(6,g.players[to].hand.length))
     actions.push(...hand.filter(c=>rank(c)===rank(target)).map(c=>'>'+c))
   return [...actions,'take']
 }
@@ -104,9 +130,13 @@ export function play(g,m){
   finish(g)
 }
 export function bot(g){
-  const cost=c=>rank(c.replace('>',''))+(suit(c)===g.trump?20:0)
+  const cost=c=>rank(c.replace('>',''))+(isTrump(c,g.trump)?20:0)
   return moves(g).sort((a,b)=>(cost(a)||99)-(cost(b)||99))[0]
 }
+
+
+
+
 
 
 
